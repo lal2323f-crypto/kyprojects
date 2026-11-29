@@ -404,6 +404,13 @@
   .choices.self { grid-template-columns: 1fr 1fr; }
   .q-context { max-height: 340px; overflow-y: auto; }
   .q-ins { font-size: 13px; font-weight: 700; color: var(--subtext); margin-bottom: 6px; }
+  .q-input input { width: 100%; font-family: inherit; font-size: 18px; color: var(--text); background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none; }
+  .q-input input:focus { border-color: var(--primary); }
+  .q-input input.ok { border-color: var(--correct); background: var(--correct-light); }
+  .q-input input.ng { border-color: var(--wrong); background: var(--wrong-light); }
+  .q-input-btns { display: flex; gap: 8px; margin: 8px 0 6px; }
+  .q-input-btns .btn { flex: 1; }
+  .q-input + .choices { display: none !important; }
 </style>
 </head>
 <body>
@@ -645,7 +652,7 @@ const SUBJECTS = [
     "title": "国語",
     "desc": "解く単元を選んでください",
     "noteTitle": "📌 この科目について",
-    "note": "国語表現 模擬問題①〜⑥の問題を、問ごとに集めています。漢字を書く問題（大問1など）は入っていません。<br>記述の問題は、自分で考えてから<b>「答えを見る」</b>で模範解答を確認し、「できた／できなかった」を押してください。",
+    "note": "国語表現 模擬問題①〜⑥の問題を、問ごとに集めています。漢字を書く問題（大問1など）は入っていません。<br>記述の問題は、答えを<b>入力して「答え合わせ」</b>を押してください（空白や句読点は気にしなくてOK）。",
     "children": [
       {
         "id": "jp-doon",
@@ -1228,7 +1235,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いらっしゃる（おいでになるも可）"
+            "model": "いらっしゃる（おいでになるも可）",
+            "accept": [
+              "いらっしゃる",
+              "おいでになる"
+            ]
           },
           {
             "id": "jp51",
@@ -1239,7 +1250,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "拝見しまして"
+            "model": "拝見しまして",
+            "accept": [
+              "拝見しまして",
+              "はいけんしまして"
+            ]
           },
           {
             "id": "jp52",
@@ -1250,7 +1265,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お会いする"
+            "model": "お会いする",
+            "accept": [
+              "お会いする"
+            ]
           },
           {
             "id": "jp53",
@@ -1319,7 +1337,12 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "申し上げる"
+            "model": "申し上げる",
+            "accept": [
+              "申し上げる",
+              "もうしあげる",
+              "申しあげる"
+            ]
           },
           {
             "id": "jp59",
@@ -1330,7 +1353,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お会いしたい"
+            "model": "お会いしたい",
+            "accept": [
+              "お会いしたい"
+            ]
           },
           {
             "id": "jp60",
@@ -1341,7 +1367,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お届けします"
+            "model": "お届けします",
+            "accept": [
+              "お届けします"
+            ]
           },
           {
             "id": "jp61",
@@ -1410,7 +1439,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お会いした"
+            "model": "お会いした",
+            "accept": [
+              "お会いした"
+            ]
           },
           {
             "id": "jp67",
@@ -1421,7 +1453,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いらっしゃいますか（おいでになりますかも可）"
+            "model": "いらっしゃいますか（おいでになりますかも可）",
+            "accept": [
+              "いらっしゃいますか",
+              "おいでになりますか"
+            ]
           },
           {
             "id": "jp68",
@@ -1432,7 +1468,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お聞きした"
+            "model": "お聞きした",
+            "accept": [
+              "お聞きした"
+            ]
           },
           {
             "id": "jp69",
@@ -1501,7 +1540,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "伺いました"
+            "model": "伺いました",
+            "accept": [
+              "伺いました",
+              "うかがいました"
+            ]
           },
           {
             "id": "jp75",
@@ -1512,7 +1555,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いたしました"
+            "model": "いたしました",
+            "accept": [
+              "いたしました"
+            ]
           },
           {
             "id": "jp76",
@@ -1523,7 +1569,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いただけない"
+            "model": "いただけない",
+            "accept": [
+              "いただけない"
+            ]
           },
           {
             "id": "jp77",
@@ -1591,7 +1640,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いらっしゃる（おいでになるも可）"
+            "model": "いらっしゃる（おいでになるも可）",
+            "accept": [
+              "いらっしゃる",
+              "おいでになる"
+            ]
           },
           {
             "id": "jp83",
@@ -1602,7 +1655,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お待ちになっています"
+            "model": "お待ちになっています",
+            "accept": [
+              "お待ちになっています"
+            ]
           },
           {
             "id": "jp84",
@@ -1613,7 +1669,13 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "伺った（承ったも可）"
+            "model": "伺った（承ったも可）",
+            "accept": [
+              "伺った",
+              "うかがった",
+              "承った",
+              "うけたまわった"
+            ]
           },
           {
             "id": "jp85",
@@ -1624,7 +1686,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いらっしゃる（おいでになるも可）"
+            "model": "いらっしゃる（おいでになるも可）",
+            "accept": [
+              "いらっしゃる",
+              "おいでになる"
+            ]
           },
           {
             "id": "jp86",
@@ -1635,7 +1701,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "おっしゃる"
+            "model": "おっしゃる",
+            "accept": [
+              "おっしゃる"
+            ]
           },
           {
             "id": "jp87",
@@ -1646,7 +1715,12 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "召し上がる"
+            "model": "召し上がる",
+            "accept": [
+              "召し上がる",
+              "めしあがる",
+              "召しあがる"
+            ]
           },
           {
             "id": "jp88",
@@ -1657,7 +1731,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "くださる"
+            "model": "くださる",
+            "accept": [
+              "くださる"
+            ]
           },
           {
             "id": "jp89",
@@ -1668,7 +1745,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いらっしゃる（おいでになるも可）"
+            "model": "いらっしゃる（おいでになるも可）",
+            "accept": [
+              "いらっしゃる",
+              "おいでになる"
+            ]
           },
           {
             "id": "jp90",
@@ -1679,7 +1760,12 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "ご覧になる"
+            "model": "ご覧になる",
+            "accept": [
+              "ご覧になる",
+              "ごらんになる",
+              "御覧になる"
+            ]
           },
           {
             "id": "jp91",
@@ -1690,7 +1776,14 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "申し上げる（申すも可）"
+            "model": "申し上げる（申すも可）",
+            "accept": [
+              "申し上げる",
+              "もうしあげる",
+              "申しあげる",
+              "申す",
+              "もうす"
+            ]
           },
           {
             "id": "jp92",
@@ -1701,7 +1794,13 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "伺う（承るも可）"
+            "model": "伺う（承るも可）",
+            "accept": [
+              "伺う",
+              "うかがう",
+              "承る",
+              "うけたまわる"
+            ]
           },
           {
             "id": "jp93",
@@ -1712,7 +1811,12 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "差し上げる"
+            "model": "差し上げる",
+            "accept": [
+              "差し上げる",
+              "さしあげる",
+              "差しあげる"
+            ]
           },
           {
             "id": "jp94",
@@ -1723,7 +1827,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いただく"
+            "model": "いただく",
+            "accept": [
+              "いただく"
+            ]
           },
           {
             "id": "jp95",
@@ -1734,7 +1841,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お伝えする"
+            "model": "お伝えする",
+            "accept": [
+              "お伝えする"
+            ]
           },
           {
             "id": "jp96",
@@ -1745,7 +1855,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "ご説明する"
+            "model": "ご説明する",
+            "accept": [
+              "ご説明する"
+            ]
           },
           {
             "id": "jp97",
@@ -1756,7 +1869,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "（私の）姉"
+            "model": "（私の）姉",
+            "accept": [
+              "姉",
+              "私の姉"
+            ]
           },
           {
             "id": "jp98",
@@ -1767,7 +1884,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お待ちください"
+            "model": "お待ちください",
+            "accept": [
+              "お待ちください"
+            ]
           },
           {
             "id": "jp99",
@@ -1778,7 +1898,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "お手紙"
+            "model": "お手紙",
+            "accept": [
+              "お手紙"
+            ]
           }
         ]
       },
@@ -2527,7 +2650,12 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "だが（だけれど・だけども可）"
+            "model": "だが（だけれど・だけども可）",
+            "accept": [
+              "だが",
+              "だけれど",
+              "だけども"
+            ]
           },
           {
             "id": "jp156",
@@ -2538,7 +2666,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "読めません"
+            "model": "読めません",
+            "accept": [
+              "読めません"
+            ]
           },
           {
             "id": "jp157",
@@ -2549,7 +2680,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "魅力的なことです（魅力的だからですも可）"
+            "model": "魅力的なことです（魅力的だからですも可）",
+            "accept": [
+              "魅力的なことです",
+              "魅力的だからです"
+            ]
           },
           {
             "id": "jp158",
@@ -2560,7 +2695,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "と"
+            "model": "と",
+            "accept": [
+              "と"
+            ]
           },
           {
             "id": "jp159",
@@ -2571,7 +2709,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "食べられる"
+            "model": "食べられる",
+            "accept": [
+              "食べられる"
+            ]
           },
           {
             "id": "jp160",
@@ -2582,7 +2723,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "のように"
+            "model": "のように",
+            "accept": [
+              "のように"
+            ]
           },
           {
             "id": "jp161",
@@ -2593,7 +2737,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "後悔する（後で悔やむも可）"
+            "model": "後悔する（後で悔やむも可）",
+            "accept": [
+              "後悔する",
+              "後で悔やむ"
+            ]
           },
           {
             "id": "jp162",
@@ -2604,7 +2752,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "起きられない"
+            "model": "起きられない",
+            "accept": [
+              "起きられない"
+            ]
           },
           {
             "id": "jp163",
@@ -2615,7 +2766,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "心配していたからだった（心配したからだったも可）"
+            "model": "心配していたからだった（心配したからだったも可）",
+            "accept": [
+              "心配していたからだった",
+              "心配したからだった"
+            ]
           },
           {
             "id": "jp164",
@@ -2626,7 +2781,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "というか"
+            "model": "というか",
+            "accept": [
+              "というか"
+            ]
           },
           {
             "id": "jp165",
@@ -2637,7 +2795,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "帰らせていただきます"
+            "model": "帰らせていただきます",
+            "accept": [
+              "帰らせていただきます"
+            ]
           },
           {
             "id": "jp166",
@@ -2648,7 +2809,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "兼ね備えている点にある（兼ね備えていることにあるも可）"
+            "model": "兼ね備えている点にある（兼ね備えていることにあるも可）",
+            "accept": [
+              "兼ね備えている点にある",
+              "兼ね備えていることにある"
+            ]
           },
           {
             "id": "jp167",
@@ -2659,7 +2824,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "わかっている"
+            "model": "わかっている",
+            "accept": [
+              "わかっている"
+            ]
           },
           {
             "id": "jp168",
@@ -2670,7 +2838,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "修理されて"
+            "model": "修理されて",
+            "accept": [
+              "修理されて"
+            ]
           },
           {
             "id": "jp169",
@@ -2681,7 +2852,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "いたします"
+            "model": "いたします",
+            "accept": [
+              "いたします"
+            ]
           },
           {
             "id": "jp170",
@@ -2692,7 +2866,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "帰らせていただきます"
+            "model": "帰らせていただきます",
+            "accept": [
+              "帰らせていただきます"
+            ]
           },
           {
             "id": "jp171",
@@ -2703,7 +2880,11 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "兼ね備えている点にある（兼ね備えていることにあるも可）"
+            "model": "兼ね備えている点にある（兼ね備えていることにあるも可）",
+            "accept": [
+              "兼ね備えている点にある",
+              "兼ね備えていることにある"
+            ]
           },
           {
             "id": "jp172",
@@ -2714,7 +2895,10 @@ const SUBJECTS = [
               "× できなかった"
             ],
             "answer": 0,
-            "model": "修理されて"
+            "model": "修理されて",
+            "accept": [
+              "修理されて"
+            ]
           }
         ]
       },
@@ -2859,7 +3043,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "かさばらない"
+                "model": "かさばらない",
+                "accept": [
+                  "かさばらない"
+                ]
               },
               {
                 "id": "jp180",
@@ -2897,7 +3084,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "海外留学"
+                "model": "海外留学",
+                "accept": [
+                  "海外留学"
+                ]
               },
               {
                 "id": "jp183",
@@ -3121,7 +3311,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "女性専用車両を廃止することには反対だ"
+                "model": "女性専用車両を廃止することには反対だ",
+                "accept": [
+                  "女性専用車両を廃止することには反対だ"
+                ]
               },
               {
                 "id": "jp200",
@@ -3535,7 +3728,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "一般に正しいと考えられていることに反する主張や事態"
+                "model": "一般に正しいと考えられていることに反する主張や事態",
+                "accept": [
+                  "一般に正しいと考えられていることに反する主張や事態"
+                ]
               },
               {
                 "id": "jp227",
@@ -3560,7 +3756,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "死ぬことができない"
+                "model": "死ぬことができない",
+                "accept": [
+                  "死ぬことができない"
+                ]
               },
               {
                 "id": "jp229",
@@ -3756,7 +3955,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "バッテリーが切れたらそこで読書が終わってしまうこと"
+                "model": "バッテリーが切れたらそこで読書が終わってしまうこと",
+                "accept": [
+                  "バッテリーが切れたらそこで読書が終わってしまうこと"
+                ]
               },
               {
                 "id": "jp243",
@@ -3768,7 +3970,10 @@ const SUBJECTS = [
                   "× できなかった"
                 ],
                 "answer": 0,
-                "model": "双方の利点を生かす"
+                "model": "双方の利点を生かす",
+                "accept": [
+                  "双方の利点を生かす"
+                ]
               },
               {
                 "id": "jp244",
@@ -17081,7 +17286,12 @@ function renderQuiz() {
     if (q.context) html += `<div class="q-context">${q.context}</div>`;
     html += `<div class="q-text">${q.text}</div>`;
     if (q.ja) html += `<div class="q-ja">${q.ja}</div>`;
-    if (q.model) {
+    if (q.accept) {
+      html += `<div class="q-input"><input type="text" id="in-${q.id}" placeholder="ここに答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter'&&!event.isComposing)checkText('${q.id}')">
+        <div class="q-input-btns"><button class="btn btn-primary" onclick="checkText('${q.id}')">答え合わせ</button>
+        <button class="btn btn-outline" onclick="giveUp('${q.id}')">わからない</button></div></div>`;
+    } else if (q.model) {
       html += `<button class="btn btn-outline show-ans" id="sa-${q.id}" onclick="showModel('${q.id}')">答えを見る</button>`;
       html += `<div class="q-model hidden" id="md-${q.id}"><b>模範解答：</b>${q.model}</div>`;
     }
@@ -17103,6 +17313,22 @@ function labelOf(ci) {
 }
 
 // 正解の表示用テキスト（選択肢に記号が含まれていない科目は記号を付ける）
+// 記述の答え合わせ（空白・句読点は無視して比べる）
+function normAns(s) {
+  return String(s).normalize("NFKC").replace(/[\s　。．.、,，「」]/g, "");
+}
+const typed = {};
+function checkText(qid) {
+  const inp = document.getElementById("in-" + qid);
+  const v = inp.value;
+  if (!normAns(v)) { inp.focus(); return; }
+  const q = st().questions.find(x => x.id === qid);
+  typed[qid] = v;
+  const ok = q.accept.some(a => normAns(a) === normAns(v));
+  selectAnswer(qid, ok ? 0 : 1);
+}
+function giveUp(qid) { typed[qid] = ""; selectAnswer(qid, 1); }
+
 function showModel(qid) {
   document.getElementById("md-" + qid).classList.remove("hidden");
   document.getElementById("choices-" + qid).classList.remove("hidden");
@@ -17119,7 +17345,11 @@ function markAnswer(q, chosen) {
   const card = document.getElementById("card-" + q.id);
   const fb = document.getElementById("fb-" + q.id);
   const isCorrect = (chosen === correct);
-  if (q.model) showModel(q.id);
+  if (q.accept) {
+    const inp = document.getElementById("in-" + q.id);
+    if (inp) { if (typed[q.id] !== undefined) inp.value = typed[q.id]; inp.disabled = true; inp.classList.add(isCorrect ? "ok" : "ng"); }
+    card.querySelectorAll(".q-input-btns button").forEach(b => b.disabled = true);
+  } else if (q.model) showModel(q.id);
 
   q.choices.forEach((_, ci) => {
     const btn = document.getElementById(`btn-${q.id}-${ci}`);
@@ -17131,11 +17361,11 @@ function markAnswer(q, chosen) {
   if (isCorrect) {
     card.classList.add("answered-correct");
     fb.className = "feedback correct";
-    fb.textContent = q.model ? "✓ できた！" : "✓ 正解！";
+    fb.textContent = q.accept ? "✓ 正解！（模範解答：" + answerText(q) + "）" : q.model ? "✓ できた！" : "✓ 正解！";
   } else {
     card.classList.add("answered-wrong");
     fb.className = "feedback wrong";
-    fb.textContent = q.model ? "✗ もう一度確認しよう。模範解答は「" + answerText(q) + "」" : "✗ 不正解。正解は「" + answerText(q) + "」";
+    fb.textContent = q.accept ? "✗ 不正解。正解は「" + answerText(q) + "」" : q.model ? "✗ もう一度確認しよう。模範解答は「" + answerText(q) + "」" : "✗ 不正解。正解は「" + answerText(q) + "」";
   }
   if (q.exp) {
     const ex = document.createElement("div");
