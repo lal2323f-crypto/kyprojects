@@ -101,7 +101,11 @@ body {{ font-family: {SERIF}; color: #000; }}
 .col {{ display: flex; flex-direction: column; margin-left: -1px; }}
 .cell {{ border: 1px solid #000; margin-top: -1px; display: flex; flex-direction: column; box-sizing: content-box; }}
 .lbl {{ font-size: 6.5pt; text-align: center; border-bottom: .6px solid #000; line-height: 1.35; white-space: nowrap; overflow: hidden; }}
-.area {{ flex: none; }}
+.area {{ flex: none; position: relative; }}
+.ans {{ writing-mode: vertical-rl; color: #d40000; font-size: 12.5pt; line-height: 1.15; font-weight: bold;
+        position: absolute; inset: 1.2mm 0 0 0; display: flex; justify-content: center; letter-spacing: .02em; }}
+.ans.long {{ display: block; font-size: 11.5pt; line-height: 1.6; padding: 0 1.5mm; inset: 1.5mm 0 1mm 0; }}
+.ans .tcy {{ text-combine-upright: all; }}
 .part {{ display: flex; flex-direction: column; }}
 .part + .part {{ border-top: .6px dashed #000; }}
 .pl {{ font-size: 6pt; text-align: center; line-height: 1.3; }}
@@ -141,7 +145,7 @@ def clean_ans(a):
     return a
 
 
-PART_RE = re.compile(r"^(①|②|③|④|⑤|主張|具体例|Ａ|Ｂ|Ｃ)(.+)$")
+PART_RE = re.compile(r"^(①|②|③|④|⑤|主張|理由|具体例|Ａ|Ｂ|Ｃ)(.+)$")
 
 
 def parts_of(ans):
@@ -160,8 +164,35 @@ def parts_of(ans):
     if a.startswith("（私の）"):
         a = "私の姉"
     if "→" in a:  # 並べ替え（ウ→イ→ア）
-        return [("", len(a.replace("→", "")))]
+        return [("", len(a))]
     return [("", len(a))]
+
+
+FILL = False  # True のとき、ますに赤で正解を書き込む（模範解答）
+
+
+def fill_texts(ans):
+    """ますの部分ごとに書き込む答えの文字"""
+    a = clean_ans(ans)
+    if "→" in a and len(a) <= 4:
+        return a.split("→")
+    if "　" in a:
+        out = []
+        for piece in a.split("　"):
+            mo = PART_RE.match(piece)
+            if not mo:
+                return [a.replace("　", "")]
+            out.append(mo.group(2))
+        return out
+    if a.startswith("（私の）"):
+        a = "姉"
+    return [a]
+
+
+def red(t, long=False):
+    cls = "ans long" if long else "ans"
+    t = re.sub(r"\(([a-d])\)", lambda mo: "（" + chr(ord(mo.group(1)) - 97 + 0xFF41) + "）", t)
+    return f'<div class="{cls}">{B._tcy(H.escape(t))}</div>' if FILL else ""
 
 
 def cell_html(label, ans, uni=None):
@@ -174,16 +205,19 @@ def cell_html(label, ans, uni=None):
         ncols = math.ceil((total_chars + 2) / 24)
         w = CW * ncols
         h = MAXH - LBLH
-        inner = f'<div class="area" style="height:{h:.1f}mm;width:{w:.1f}mm"></div>'
+        inner = f'<div class="area" style="height:{h:.1f}mm;width:{w:.1f}mm">{red("".join(fill_texts(ans)), True)}</div>'
         return inner, w, h + LBLH, label
     w = CW
     parts = []
     hsum = 0
-    for pl, n in ps:
+    texts = fill_texts(ans)
+    if len(texts) != len(ps):
+        texts = ["".join(texts)] + [""] * (len(ps) - 1)
+    for (pl, n), tx in zip(ps, texts):
         h = max(2, n + 1) * CH * (0.85 if n <= 1 else 1)
         h = max(h, 9.0)
         hsum += h + (2.6 if pl else 0)
-        parts.append(f'<div class="part">{f"<div class=pl>{pl}</div>" if pl else ""}<div class="area" style="height:{h:.1f}mm"></div></div>')
+        parts.append(f'<div class="part">{f"<div class=pl>{pl}</div>" if pl else ""}<div class="area" style="height:{h:.1f}mm">{red(tx)}</div></div>')
     return "".join(parts), w, hsum + LBLH, label
 
 
@@ -226,7 +260,7 @@ def sheet_html(M, m, tot, chi):
         score = (f'<div class="score"><div class="{sh_chi}">{"<span class=mx>"+str(pts[d])+"</span>" if kan[d]=="知" else ""}</div>'
                  f'<div class="{sh_shi}">{"<span class=mx>"+str(pts[d])+"</span>" if kan[d]!="知" else ""}</div></div>')
         blocks.append(f'<div class="dai"><div class="dh">{d}</div><div class="mons">{"".join(mons)}</div>{score}</div>')
-    head = (f'<div class="title">国語表現（ビジネス）　第三学年　模擬テスト{kanji_digits(m)}　解答用紙'
+    head = (f'<div class="title">国語表現（ビジネス）　第三学年　模擬テスト{kanji_digits(m)}　解答用紙{"<span style=color:#d40000>　模範解答</span>" if FILL else ""}'
             '</div>'
             '<div class="name"><span>三年</span>　　<span>組</span>　　　<span>番</span>　<span>氏名</span></div>')
     total = (f'<div class="total"><div class="k">知技</div><div>{chi}</div><div class="big">100</div>'
@@ -254,4 +288,7 @@ if __name__ == "__main__":
         open(f"e{m}_q.html", "w").write(q)
         open(f"e{m}_a.html", "w").write(sheet_html(M, m, tot, chi))
         open(f"e{m}_k.html", "w").write(key_html(M, m, tot, chi))
+        FILL = True
+        open(f"e{m}_r.html", "w").write(sheet_html(M, m, tot, chi))
+        FILL = False
         print(m, tot, chi)

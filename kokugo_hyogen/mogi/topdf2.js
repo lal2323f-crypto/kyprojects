@@ -38,6 +38,11 @@ const { execFileSync } = require('child_process');
     });
     report.push(`${n} sheet ${sc.map(x => Math.round(x * 100) / 100).join(' ')}`);
     await p.pdf({ format: 'A4', landscape: true, printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' }, path: `out/【国語表現】模擬問題${n}_解答用紙.pdf`, pageRanges: '1' });
+    // 模範解答（解答用紙に赤で書き込んだもの）：同じ縮小率で1枚に
+    await p.goto('file://' + process.cwd() + `/e${m}_r.html`);
+    await p.evaluate(() => document.fonts.ready);
+    await p.evaluate((s) => { document.getElementById('wrap').style.transform = `scale(${s})`; }, sc[2]);
+    await p.pdf({ format: 'A4', landscape: true, printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' }, path: `out/【国語表現】模擬問題${n}_模範解答.pdf`, pageRanges: '1' });
     await p.goto('file://' + process.cwd() + `/e${m}_k.html`);
     await p.evaluate(() => document.fonts.ready);
     await p.pdf({ ...opt, ...foot, path: `out/【国語表現】模擬問題${n}_解答解説.pdf` });
