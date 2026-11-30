@@ -370,6 +370,10 @@
   .tab-btn:hover { color: var(--primary); border-color: var(--primary); }
   .tab-btn.active { color: #fff; background: var(--primary); border-color: var(--primary); }
   .tab-btn.mode { font-size: 14px; padding: 7px 16px; }
+  .adm-sel { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .adm-sel span { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--subtext); min-width: 2.6em; }
+  .adm-sel select { flex: 1; min-width: 0; font-family: inherit; font-size: 15px; font-weight: 700; color: var(--text); background: var(--card);
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 10px; }
   .tab-btn.mode.active { background: #1e1b4b; border-color: #1e1b4b; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
   .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
@@ -38304,7 +38308,10 @@ function checkPw() {
 function collect(pred, list = SUBJECTS, path = []) {
   let out = [];
   list.forEach(n => {
-    if (pred(n)) out.push({ node: n, group: path.slice(1).join(" ・ ") || path.join(" ・ ") });
+    if (pred(n)) {
+      const sp = path[0] === "模擬問題" && path.length > 1 ? 1 : 0;  // 模擬問題PDFは科目（国語・英語…）で分ける
+      out.push({ node: n, subj: path[sp] || n.tab, group: path.slice(sp + 1).join(" ・ ") || path[sp] || n.tab });
+    }
     if (n.children) out = out.concat(collect(pred, n.children, path.concat(n.tab)));
   });
   return out;
@@ -38327,12 +38334,25 @@ function renderAdmin() {
   document.getElementById("mode-tabs").innerHTML = [["user", "👤 使った人"], ["quiz", "📝 問題の結果"], ["pdf", "📄 模擬問題の閲覧"]].map(([m, l]) =>
     `<button class="tab-btn mode${admin.mode === m ? " active" : ""}" onclick="pickMode('${m}')">${l}</button>`).join("");
   const cur = adminSet();
-  // グループごとにタブを並べる
-  const groups = [];
-  adminList().forEach(x => { let g = groups.find(g => g.name === x.group); if (!g) groups.push(g = { name: x.group, items: [] }); g.items.push(x.node); });
-  const allTab = admin.mode === "pdf" ? `<div class="admin-group">まとめ</div><div class="admin-tabs"><button class="tab-btn${cur === "__all" ? " active" : ""}" onclick="pickSet('__all')">すべてのPDF</button></div>` : "";
-  document.getElementById("set-tabs").innerHTML = allTab + groups.map(g => `<div class="admin-group">${esc(g.name)}</div><div class="admin-tabs">${
-    g.items.map(n => `<button class="tab-btn${n.id === cur ? " active" : ""}" onclick="pickSet('${n.id}')">${esc(n.tab)}</button>`).join("")}</div>`).join("");
+  // 科目ボタン → 単元・問題セットを選ぶ（長い一覧をスクロールしなくてよいように）
+  const alist = adminList();
+  const curX = alist.find(x => x.node.id === cur);
+  const subjs = [...new Set(alist.map(x => x.subj))];
+  let pick = "";
+  if (admin.mode !== "user") {
+    pick += `<div class="admin-tabs">${admin.mode === "pdf" ? `<button class="tab-btn${cur === "__all" ? " active" : ""}" onclick="pickSet('__all')">すべてのPDF</button>` : ""}${
+      subjs.map(s => `<button class="tab-btn${curX && curX.subj === s ? " active" : ""}" onclick="pickSubj(${esc(JSON.stringify(s))})">${esc(s)}</button>`).join("")}</div>`;
+    if (curX) {
+      const inSubj = alist.filter(x => x.subj === curX.subj);
+      const groups = [...new Set(inSubj.map(x => x.group))];
+      const sets = inSubj.filter(x => x.group === curX.group);
+      if (groups.length > 1) pick += `<label class="adm-sel"><span>単元</span><select onchange="pickGroup(this.value)">${
+        groups.map(g => `<option value="${esc(g)}"${g === curX.group ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>`;
+      pick += `<label class="adm-sel"><span>${admin.mode === "pdf" ? "PDF" : "問題"}</span><select onchange="pickSet(this.value)">${
+        sets.map(x => `<option value="${x.node.id}"${x.node.id === cur ? " selected" : ""}>${esc(x.node.tab)}</option>`).join("")}</select></label>`;
+    }
+  }
+  document.getElementById("set-tabs").innerHTML = pick;
 
   const rows = Object.entries(admin.data[dataKey()] || {}).map(([k, v]) => ({ key: k, ...v }));
   const classes = {};
@@ -38439,6 +38459,11 @@ function renderAdmin() {
       </tbody></table></div>`;
 }
 function pickMode(m) { admin.mode = m; admin.cls = null; admin.sort = "n"; admin.asc = true; renderAdmin(); if (!admin.data[dataKey()]) loadAdmin(); }
+function pickSubj(s) { const x = adminList().find(x => x.subj === s); if (x) pickSet(x.node.id); }
+function pickGroup(g) {
+  const cur = adminList().find(x => x.node.id === adminSet());
+  const x = adminList().find(x => x.subj === (cur && cur.subj) && x.group === g); if (x) pickSet(x.node.id);
+}
 function pickSet(id) { admin.set[admin.mode] = id; admin.cls = null; renderAdmin(); if (!admin.data[dataKey()]) loadAdmin(); }
 function pickClass(c) { admin.cls = c; renderAdmin(); }
 function sortBy(k) { if (admin.sort === k) admin.asc = !admin.asc; else { admin.sort = k; admin.asc = k === "n"; } renderAdmin(); }
