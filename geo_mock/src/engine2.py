@@ -148,11 +148,15 @@ def render(exam, items, secs):
                 else:
                     H.append(f'<div class="sq">{head}<div class="qrow"><div class="qbody">{lab}' + (it.get('fig') or '') + choices_html(it) + f'</div>{abox(it)}</div></div>')
         H.append('</section>')
-    rows = []
+    rows = []; cur = None
     for it in items:
+        if it['sec'] != cur:
+            cur = it['sec']
+            rows.append(f'<tr class="ksec"><td colspan="4">大設問{cur+1}</td></tr>')
         a = it['a'] if it['kind'] == 'w' else f'{CIR[it["pos"]]} {it["a"]}'
-        rows.append(f'<tr><td class="c">大設問{it["sec"]+1}<br>{nb(it["no"])}</td><td class="ans">{E(a)}</td><td class="c">{it["pt"]}</td><td>{E(it.get("ex",""))}</td><td class="src">{E(it.get("src",""))}</td></tr>')
-    H.append(f'<section class="key"><h2 class="kh">模擬問題{exam["no"]}　解答・解説（100点）</h2><table class="kt"><colgroup><col style="width:12%"><col style="width:23%"><col style="width:4%"><col style="width:38%"><col style="width:23%"></colgroup><thead><tr><th>問</th><th>正解</th><th>点</th><th>解説</th><th>出どころ</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section>')
+        pt = f'<span class="kp">{it["pt"]}点</span>' if it['pt'] == 2 else ''
+        rows.append(f'<tr><td class="kno">{nb(it["no"])}</td><td class="kans">{E(a)}{pt}</td><td class="kex">{E(it.get("ex",""))}</td><td class="ksrc">{E(it.get("src",""))}</td></tr>')
+    H.append(f'<section class="key"><h2 class="kh">模擬問題{exam["no"]}　解答・解説（100点）</h2><p class="knote">記述（≪あ≫〜）は各2点。マークは1点（「2点」と書いた問題は2点）。右端は出どころ。</p><table class="kt"><colgroup><col style="width:11%"><col style="width:30%"><col style="width:36%"><col style="width:23%"></colgroup><thead><tr><th>番号</th><th>正解</th><th>解説</th><th>出どころ</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section>')
     return '\n'.join(H), sum(i['pt'] for i in items)
 
 CSS = '''@page{size:A4;margin:15mm 15mm 16mm}
@@ -179,8 +183,9 @@ table.dt{border-collapse:collapse;margin:1mm auto;font-size:9.5pt}table.dt td,ta
 table.dt th{background:#eee}table.dt td.r{text-align:right}
 .figrow{display:flex;gap:4mm;justify-content:center;align-items:flex-start;page-break-inside:avoid;margin:2mm 0}
 .key{page-break-before:always}.kh{font-size:12pt}
-.kt{border-collapse:collapse;width:100%;font-size:8.6pt;table-layout:fixed;line-height:1.45}.kt td,.kt th{border:1px solid #777;padding:1mm 1.5mm;vertical-align:top}
-.kt th{background:#e6e6e6}.kt .c{text-align:center}.kt .ans{font-weight:bold}.kt .src{font-size:8pt}tr{page-break-inside:avoid}'''
+.kt{border-collapse:collapse;width:100%;table-layout:fixed;line-height:1.4}.kt td,.kt th{border:1px solid #999;padding:1.3mm 2mm;vertical-align:middle}
+.kt th{background:#d9d9d9;font-size:9.5pt}.kt tbody tr:nth-child(even) td{background:#f4f4f4}.ksec td{background:#333 !important;color:#fff;font-weight:bold;font-size:10pt;padding:1mm 2mm}
+.kno{text-align:center;font-size:9.5pt;white-space:nowrap}.kans{font-weight:bold;font-size:11.5pt}.kp{font-size:8pt;font-weight:normal;border:1px solid #000;padding:0 1mm;margin-left:2mm}.kex{font-size:8.5pt}.ksrc{font-size:8pt;color:#444}.knote{font-size:9pt;margin:0 0 2mm}tr{page-break-inside:avoid}'''
 
 def leak(items, secs):
     probs = []
