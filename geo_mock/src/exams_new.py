@@ -103,3 +103,16 @@ s6[5]['subs'] = [TX['mono'], TX['fair']] + s6[5]['subs']
 
 from common import wr
 EXAMS[6]['sections'][5]['subs'] = [s for s in EXAMS[6]['sections'][5]['subs'] if not (s['kind']=='w' and s['a']=='ユーロ')] + [wr('ペルーの遺跡マチュピチュで、観光と除草の目的で放し飼いにされている動物を答えなさい。', 'リャマ', '教p.145写真5', '本来の生息地はマチュピチュよりも標高が低い。')]
+# ---- 模擬⑦（スライドと北欧地図プリントだけ） ----
+from bank9 import P
+N.update(P); A.update(P)
+EXAMS[7] = dict(no='⑦', note='スライドと北欧地図プリントのみ', sections=[
+ q('北欧とアフリカの自然環境', [I[k] for k in ['i_et', 'i_byakuya', 'i_steppe', 'i_south7', 'i_aurora', 'i_hokuo_kikou', 'i_kyokuken']]),
+ lead('北欧の地誌', [['n_tate', 'n_kokki', 'p_jut', 'n_ice'], ['n_danryu', 'n_dfc', 'p_lake'], ['n_sami', 'p_kuksa', 'p_semla', 'n_spice', 'p_yule', 'p_walp'], ['p_port', 'n_chrome'], ['p_tax', 'p_200']], N),
+ mp([M[k] for k in ['mBC', 'mDE', 'mA', 'ka', 'ke', 'kpos_sto', 'nato_not3', 'nato23']] + [E3[k] for k in ['e4', 'e6', 'e7']] + [W['w_oslo'], W['w_hel']]),
+ lead('アフリカの地誌', [['p_count', 'a_antei', 'a_rift', 'a_kili', 'p_8', 'a_copper'], ['a_taisho', 'a_squall', 'a_latosol', 'a_kanryu', 'a_cs'], ['p_sunna', 'p_voodoo', 'p_medit', 'a_mono', 'p_warz'], ['a_1960', 'p_trap', 'a_slum', 'a_jinko', 'p_dengue']], A),
+ q('北欧とアフリカの資料', [F[k] for k in ['tea', 'copper', 'diamond_r', 'ph_sapeur', 'ph_table', 'cg_af', 'nclim1', 'cof_yz']] + [W['w_victoria']]),
+])
+_m7 = EXAMS[7]['sections'][2]
+_m7['fig'] = _m7['fig'] + EUMAP
+_m7['title'] = '次の地図Ⅰ・地図Ⅱは北欧、地図Ⅲはヨーロッパを示したものである。これら'
