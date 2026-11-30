@@ -62,20 +62,28 @@ for i, (q, ch, a, s, st) in enumerate(Q, 1):
         else: opts = others[:pos] + [a] + others[pos:]
         p = opts.index(a)
         body.append(f'<div class="q"><div class="qrow"><div class="qb"><span class="n">{i}.</span>{mark}{E(q)}<div class="ch">' + ''.join(f'<span>{CIR[m]}{E(c)}</span>' for m, c in enumerate(opts)) + f'</div></div><div class="box"></div></div></div>')
-        key.append(f'<tr><td>{i}</td><td><b>{CIR[p]} {E(a)}</b></td><td>{E(s)}</td></tr>')
+        key.append((i, st, f'{CIR[p]} {a}', s))
     else:
         body.append(f'<div class="q"><div class="qrow"><div class="qb"><span class="n">{i}.</span>{mark}{E(q)}</div><div class="box wide"></div></div></div>')
-        key.append(f'<tr><td>{i}</td><td><b>{E(a)}</b></td><td>{E(s)}</td></tr>')
+        key.append((i, st, a, s))
 CSS = '''@page{size:A4;margin:13mm 14mm}body{font-family:"IPAGothic",sans-serif;font-size:10.2pt;line-height:1.6;color:#111}
 h1{font-size:15pt;margin:0 0 1mm}.sub{font-size:9pt;margin-bottom:3mm}h2{font-size:11.5pt;border-bottom:1.5px solid #000;margin:4mm 0 2mm}
 .q{margin:1.8mm 0;page-break-inside:avoid;border-bottom:1px dotted #bbb;padding-bottom:1.2mm}.qrow{display:flex;align-items:flex-end}.qb{flex:1}
 .n{font-weight:bold;display:inline-block;width:8mm}.ch{margin:0.8mm 0 0 8mm;display:flex}.ch span{flex:1;padding-right:2mm}
 .box{width:12mm;height:8mm;border:1.2px solid #000;margin-left:3mm;flex:none}.box.wide{width:52mm}
-.key{page-break-before:always}table{border-collapse:collapse;width:100%;font-size:9pt;line-height:1.3}td,th{border:1px solid #777;padding:0.6mm 2mm}th{background:#e6e6e6}'''
+.key{page-break-before:always}.kc{display:flex;gap:5mm;align-items:flex-start}.kcol{flex:1}.kt{font-weight:bold;font-size:11pt;margin-bottom:1mm}
+table{border-collapse:collapse;width:100%}td{border:1px solid #888;padding:1.4mm 2mm;vertical-align:middle}
+.kn{width:7mm;text-align:center;font-weight:bold;font-size:11pt}.ka{font-size:12.5pt;font-weight:bold}.ks{font-size:7.5pt;color:#555;width:21mm}
+tr.st td{background:#eee}'''
 n_hoku = 23
+def krow(i, st, a, s):
+    src = s.replace('スライド', '').replace('（北6・西15・中部9・南部10・東14）', '')
+    return f'<tr class="{"st" if st else ""}"><td class="kn">{i}</td><td class="ka">{"★" if st else ""}{E(a)}</td><td class="ks">{E(src)}</td></tr>'
+def ktab(rows, title): return f'<div class="kcol"><div class="kt">{title}</div><table>' + ''.join(krow(*r) for r in rows) + '</table></div>'
+KEYHTML = ktab(key[:n_hoku], '北欧') + ktab(key[n_hoku:], 'アフリカ')
 h = f'''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>{CSS}</style></head><body>
 <h1>地理総合　スライドの細かい語　確認テスト</h1><div class="sub">全{len(Q)}問　模擬問題①〜⑥で出していない、スライドの語・数字・例。★は本番で出る可能性が高いもの。　　組　　番　氏名＿＿＿＿＿＿＿＿＿＿</div>
 <h2>北欧（スライド「地誌04 北欧」）</h2>{"".join(body[:n_hoku])}
 <h2>アフリカ（スライド「地誌05 アフリカ」）</h2>{"".join(body[n_hoku:])}
-<div class="key"><h2>解答</h2><table><tr><th>問</th><th>正解</th><th>出どころ</th></tr>{"".join(key)}</table></div></body></html>'''
+<div class="key"><h2>解答（★は本番で出る可能性が高いもの）</h2><div class="kc">{KEYHTML}</div></div></body></html>'''
 open('quiz.html', 'w').write(h)
