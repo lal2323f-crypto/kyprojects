@@ -37000,7 +37000,7 @@ function route() {
   }
   if (!getStudent()) { showView("student-view"); window.scrollTo(0, 0); return; }
   renderBadge();
-  if (!route.resent) { route.resent = true; resendViews(); }
+  if (!route.resent) { route.resent = true; resendViews(); logVisit(); }
   const f = findNode(hash);
   const isQuiz = !!(f && f.node.questions);
   showView(isQuiz ? "quiz-view" : "menu-view");
@@ -37058,6 +37058,21 @@ function changeStudent() {
 const FIREBASE_URL = "https://quiz-as-20efb-default-rtdb.asia-southeast1.firebasedatabase.app";
 const RESULT_PATH = id => FIREBASE_URL + "/results/final2_" + id;
 const VIEW_PATH = id => FIREBASE_URL + "/results/final2_pdf_" + id;
+const USERS_PATH = FIREBASE_URL + "/results/final2_users";
+// ページを開いた（番号を登録した）ことを記録する：関係者の「使った人」で見られる
+const VISIT_KEY = "final2_visit";
+function logVisit() {
+  const s = getStudent();
+  if (!s) return;
+  let v = {};
+  try { v = JSON.parse(localStorage.getItem(VISIT_KEY) || "{}"); } catch(e) {}
+  if (v.k !== studentKey(s)) v = { k: studentKey(s) };
+  const now = Date.now();
+  v.count = (v.count || 0) + 1; v.first = v.first || now; v.ts = now;
+  try { localStorage.setItem(VISIT_KEY, JSON.stringify(v)); } catch(e) {}
+  fetch(USERS_PATH + "/" + v.k + ".json", { method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ y: s.y, c: s.c, n: s.n, count: v.count, first: v.first, ts: v.ts }), keepalive: true }).catch(() => {});
+}
 
 async function submitResult(correct, total, pct) {
   const s = getStudent();
@@ -37154,9 +37169,10 @@ function collect(pred, list = SUBJECTS, path = []) {
 const QUIZ_SETS = () => collect(n => !!n.questions);
 const PDF_SETS = () => collect(n => !!n.href);
 
-const admin = { mode: "quiz", set: { quiz: null, pdf: "__all" }, cls: null, data: {}, sort: "n", asc: true, loading: false, error: false };
-function adminList() { return admin.mode === "quiz" ? QUIZ_SETS() : PDF_SETS(); }
+const admin = { mode: "user", set: { quiz: null, pdf: "__all" }, cls: null, data: {}, sort: "n", asc: true, loading: false, error: false };
+function adminList() { return admin.mode === "quiz" ? QUIZ_SETS() : admin.mode === "pdf" ? PDF_SETS() : []; }
 function adminSet() {
+  if (admin.mode === "user") return "__users";
   if (admin.mode === "pdf" && admin.set.pdf === "__all") return "__all";
   const list = adminList();
   if (!list.some(x => x.node.id === admin.set[admin.mode])) admin.set[admin.mode] = list.length ? list[0].node.id : null;
@@ -37165,7 +37181,7 @@ function adminSet() {
 function dataKey() { return admin.mode + ":" + adminSet(); }
 
 function renderAdmin() {
-  document.getElementById("mode-tabs").innerHTML = [["quiz", "📝 問題の結果"], ["pdf", "📄 模擬問題の閲覧"]].map(([m, l]) =>
+  document.getElementById("mode-tabs").innerHTML = [["user", "👤 使った人"], ["quiz", "📝 問題の結果"], ["pdf", "📄 模擬問題の閲覧"]].map(([m, l]) =>
     `<button class="tab-btn mode${admin.mode === m ? " active" : ""}" onclick="pickMode('${m}')">${l}</button>`).join("");
   const cur = adminSet();
   // グループごとにタブを並べる
@@ -37190,6 +37206,25 @@ function renderAdmin() {
   if (admin.loading && !admin.data[dataKey()]) { body.innerHTML = `<div class="admin-msg">読み込み中…</div>`; return; }
   if (admin.error) { body.innerHTML = `<div class="admin-msg" style="color:var(--wrong)">読み込めませんでした。通信を確認して「更新」を押してください。</div>`; return; }
   if (!admin.cls) { body.innerHTML = `<div class="admin-msg">${admin.mode === "quiz" ? "まだ提出がありません" : "まだ誰も開いていません"}</div>`; return; }
+  if (admin.mode === "user") {
+    const list = classes[admin.cls];
+    const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    const sorted = [...list].sort((a, b) => ((a[admin.sort] ?? 0) - (b[admin.sort] ?? 0)) * (admin.asc ? 1 : -1) || a.n - b.n);
+    const th = cols => cols.map(([k, l]) => `<th class="${admin.sort === k ? "sorted" : ""}" onclick="sortBy('${k}')">${l}${admin.sort === k ? (admin.asc ? " ↑" : " ↓") : ""}</th>`).join("");
+    body.innerHTML = `
+      <div class="stats">
+        <div class="stat"><div class="k">使った人（全クラス）</div><div class="v">${rows.length}<small>人</small></div></div>
+        <div class="stat"><div class="k">このクラス</div><div class="v">${list.length}<small>人</small></div></div>
+      </div>
+      <div class="table-wrap"><table class="res-table">
+        <thead><tr>${th([["n", "番号"], ["first", "最初に使った日時"], ["ts", "最後に使った日時"], ["count", "開いた回数"]])}</tr></thead>
+        <tbody>${sorted.map(r => `<tr>
+          <td>${r.n}番</td><td class="date">${r.first ? md(r.first) : "—"}</td><td class="date">${r.ts ? md(r.ts) : "—"}</td>
+          <td>${r.count ? r.count + "回" : "—"}</td></tr>`).join("")}
+        </tbody></table></div>
+      <div class="chart-cap">番号を登録した人・問題を解いた人・PDFを開いた人です。「開いた回数」はこの機能を付けた後に数えた回数です（—はそれより前にだけ使った人）。</div>`;
+    return;
+  }
 
   const list = classes[admin.cls];
   const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
@@ -37271,7 +37306,25 @@ async function loadAdmin() {
   const key = dataKey();
   admin.loading = true; admin.error = false; renderAdmin();
   try {
-    if (adminSet() === "__all") {
+    if (adminSet() === "__users") {
+      // 登録の記録＋これまでの解答・閲覧の記録から、使った人をまとめる
+      const paths = [USERS_PATH].concat(QUIZ_SETS().map(x => RESULT_PATH(x.node.id)), PDF_SETS().map(x => VIEW_PATH(x.node.id)));
+      const all = await Promise.all(paths.map(async (u, i) => {
+        const r = await fetch(u + ".json");
+        if (!r.ok) throw new Error(r.status);
+        return { users: i === 0, d: (await r.json()) || {} };
+      }));
+      const agg = {};
+      all.forEach(({ users, d }) => Object.entries(d).forEach(([k, v]) => {
+        if (!v || !v.y) return;
+        const a = agg[k] = agg[k] || { y: v.y, c: v.c, n: v.n, first: 0, ts: 0, count: 0 };
+        const f = v.first || v.ts || 0, l = v.ts || 0;
+        if (f && (!a.first || f < a.first)) a.first = f;
+        if (l > a.ts) a.ts = l;
+        if (users) a.count = v.count || 0;
+      }));
+      admin.data[key] = agg;
+    } else if (adminSet() === "__all") {
       // すべてのPDFの記録を集めて、生徒ごとにまとめる
       const sets = PDF_SETS();
       const all = await Promise.all(sets.map(async x => {
