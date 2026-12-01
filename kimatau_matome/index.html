@@ -30779,7 +30779,7 @@ const SUBJECTS = [
     "title": "ネットワーク",
     "desc": "解く単元を選んでください",
     "noteTitle": "📌 試験範囲",
-    "note": "総合実践　2学期期末試験範囲：<b>ITパスポート R7年度版 第50〜75問</b>＋<b>中間以降、授業でやった内容</b>（期末試験対策R8２学期.pdf）",
+    "note": "総合実践　2学期期末試験範囲：<b>ITパスポート R7年度版 第50〜75問</b>＋<b>中間以降、授業でやった内容</b>（期末試験対策R8２学期.pdf）<br><b>選択肢の順番は、解くたびに入れかわります</b>（本番でも順番が変わるため）。",
     "children": [
       {
         "id": "net-ip",
@@ -30918,7 +30918,8 @@ const SUBJECTS = [
                 "answer": 1,
                 "exp": "プロキシ＝「代理」。PCの代わりにWebサーバへアクセスして中継する。アはDHCP，ウはDNS，エはSEOの説明。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-ip2",
@@ -31062,7 +31063,8 @@ const SUBJECTS = [
                 "answer": 1,
                 "exp": "失敗したことがある：10004（003），10005（003），10011（001）→人事部・営業部。09:00:00以前に成功：10004（003），10002（002）→人事部・システム部。「又は」なので合わせて「営業部・システム部・人事部」。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-ip3",
@@ -31206,7 +31208,8 @@ const SUBJECTS = [
                 "answer": 2,
                 "exp": "CD-ROM・DVD-RAMは光ディスク（レーザーで読み書き）。RAM・SSD・USBメモリは「半導体メモリ」。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           }
         ]
       },
@@ -31403,7 +31406,8 @@ const SUBJECTS = [
                 "answer": 3,
                 "exp": "Sambaの設定ファイルは /etc/samba/smb.conf。/etc/apache2/apache2.conf はApache、/etc/unbound/unbound.conf はUnboundの設定ファイル。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-c2",
@@ -31603,7 +31607,8 @@ const SUBJECTS = [
                 "answer": 3,
                 "exp": "DNSキャッシュサーバーは、クライアントから問い合わせを受けると外部の権威DNSサーバーへ代理で問い合わせ、その結果をキャッシュする。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-c3",
@@ -31817,7 +31822,8 @@ const SUBJECTS = [
                 "answer": 3,
                 "exp": "動的ルーティングはOSPFやBGPなどの専用プロトコルで経路情報を自動交換・更新する。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-c4",
@@ -32003,7 +32009,8 @@ const SUBJECTS = [
                 "answer": 3,
                 "exp": "nmapはKali Linuxに標準搭載されている。Kali Linuxはセキュリティ診断用ツールが数百種類プリインストールされたディストリビューション。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-c5",
@@ -32217,7 +32224,8 @@ const SUBJECTS = [
                 "answer": 1,
                 "exp": "# で始まる行はコメント（メモ）として無視される。設定の説明を書いておくのに使う。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           },
           {
             "id": "net-c6",
@@ -32347,7 +32355,8 @@ const SUBJECTS = [
                 "answer": 3,
                 "exp": "/25のマスクは255.255.255.128。130＝1 0000010 → ネットワークアドレスは172.16.50.128。ホスト部がすべて1の.255はブロードキャストアドレス。使えるのは.129〜.254（126台）。"
               }
-            ]
+            ],
+            "shuffleChoices": true
           }
         ]
       }
@@ -39239,8 +39248,22 @@ function selectSubject(node) {
   renderRecord();
 }
 
+// 選択肢の順番を入れかえる（shuffleChoices の付いた問題セットだけ。本番で順番が変わる科目用）
+// 解説の「イは〜」などの記号も、入れかえた後の記号に直す
+function mixChoices(q) {
+  if (q.model || q.multi || !q.choices || q.choices.length < 3) return q;
+  const order = shuffle(q.choices.map((_, i) => i));
+  const L = q.labels || current.choiceLabels || ["A", "B", "C", "D", "E", "F"];
+  const map = {};
+  order.forEach((o, n) => { map[L[o]] = L[n]; });
+  const kana = c => /[ァ-ヶー]/.test(c || "");
+  const exp = q.exp ? q.exp.replace(/[アイウエオ①②③④⑤⑥]/g, (c, k, s) => (map[c] && !kana(s[k - 1]) && !kana(s[k + 1])) ? map[c] : c) : q.exp;
+  return { ...q, choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), exp };
+}
+
 function init(qList) {
   const s = st();
+  if (current.shuffleChoices) qList = qList.map(mixChoices);
   s.questions = qList;
   s.answered = {};
   renderQuiz();
