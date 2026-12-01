@@ -39410,6 +39410,7 @@ function mixChoices(q) {
 function init(qList) {
   const s = st();
   if (current.shuffleChoices) qList = qList.map(mixChoices);
+  qList.forEach(q => { delete multiPicked[q.id]; });  // やり直すときは前回選んだもの（複数選択）を消す
   s.questions = qList;
   s.answered = {};
   renderQuiz();
@@ -39476,6 +39477,7 @@ function renderQuiz() {
     card.innerHTML = html;
     container.appendChild(card);
     if (s.answered[q.id] !== undefined) markAnswer(q, s.answered[q.id]);
+    else if (q.multi && multiPicked[q.id]) multiPicked[q.id].forEach(ci => { const b = document.getElementById(`btn-${q.id}-${ci}`); if (b) b.classList.add("picked"); });
   });
 }
 
