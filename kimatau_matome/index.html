@@ -31405,6 +31405,32 @@ const SUBJECTS = [
                 ],
                 "answer": 3,
                 "exp": "Sambaの設定ファイルは /etc/samba/smb.conf。/etc/apache2/apache2.conf はApache、/etc/unbound/unbound.conf はUnboundの設定ファイル。"
+              },
+              {
+                "id": "c1-13",
+                "cat": "Linux・サーバーソフト",
+                "text": "「ソフトウェアの動作ルールを記述したテキストファイル」を何というか。",
+                "choices": [
+                  "Linuxカーネル",
+                  "Linuxディストリビューション",
+                  "設定ファイル（Configurationファイル）",
+                  "ルーティングテーブル"
+                ],
+                "answer": 2,
+                "exp": "Configurationファイル（設定ファイル）：ソフトウェアの動作ルールを記述したテキストファイル。Linuxでは主に /etc ディレクトリ配下に配置される。"
+              },
+              {
+                "id": "c1-14",
+                "cat": "Linux・サーバーソフト",
+                "text": "Samba（サンバ）が可能にすることとして、適切なものはどれか。",
+                "choices": [
+                  "Webページの配信",
+                  "WindowsとLinux間でのファイル・プリンタ共有",
+                  "ドメイン名とIPアドレスの相互変換",
+                  "開いているポートのスキャン"
+                ],
+                "answer": 1,
+                "exp": "Samba：Linux上でWindowsのファイル共有プロトコル（SMB）を実現するファイルサーバーソフト。WindowsとLinux間でのファイル・プリンタ共有を可能にする。"
               }
             ],
             "shuffleChoices": true
@@ -31606,6 +31632,19 @@ const SUBJECTS = [
                 ],
                 "answer": 3,
                 "exp": "DNSキャッシュサーバーは、クライアントから問い合わせを受けると外部の権威DNSサーバーへ代理で問い合わせ、その結果をキャッシュする。"
+              },
+              {
+                "id": "c2-14",
+                "cat": "DNS・ドメイン",
+                "text": "トップレベルドメイン（TLD）の説明として、適切なものはどれか。",
+                "choices": [
+                  "ドメイン名の先頭（一番左）にあるホスト名",
+                  "ドメイン名の末尾（一番右）にある領域",
+                  "IPアドレスのネットワーク部",
+                  "FQDNの末尾の「.」が表すルートドメイン"
+                ],
+                "answer": 1,
+                "exp": "トップレベルドメイン (TLD)：ドメイン名の末尾（一番右）にある領域。.com や .org などの gTLD（分野別TLD）、.jp や .us などの ccTLD（国コードTLD）がある。"
               }
             ],
             "shuffleChoices": true
@@ -31821,6 +31860,32 @@ const SUBJECTS = [
                 ],
                 "answer": 3,
                 "exp": "動的ルーティングはOSPFやBGPなどの専用プロトコルで経路情報を自動交換・更新する。"
+              },
+              {
+                "id": "c3-15",
+                "cat": "IPアドレス・ルーティング",
+                "text": "CIDRは何の略か。",
+                "choices": [
+                  "Classless Inter-Domain Routing",
+                  "Common Internet Domain Router",
+                  "Classful Internet Data Routing",
+                  "Central IP Domain Registry"
+                ],
+                "answer": 0,
+                "exp": "CIDR（サイダー）＝Classless Inter-Domain Routing。サブネットマスクを「/24」のようにネットワーク部のビット数で表記する方法で、クラスにとらわれず柔軟にネットワークを分割できる。"
+              },
+              {
+                "id": "c3-16",
+                "cat": "IPアドレス・ルーティング",
+                "text": "動的ルーティングが適しているものとして、適切なものはどれか。",
+                "choices": [
+                  "小規模ネットワークで、設定を確実にしたいとき",
+                  "大規模ネットワークや、障害時に自動で迂回させたいとき",
+                  "ドメイン名をIPアドレスに変換したいとき",
+                  "同じセグメント内だけで通信するとき"
+                ],
+                "answer": 1,
+                "exp": "動的ルーティング：ルータ同士が専用プロトコル（OSPF, BGPなど）を使って経路情報を自動的に交換・更新する方式。大規模ネットワークや障害時の自動迂回に適している。静的ルーティングは小規模ネットワーク向き。"
               }
             ],
             "shuffleChoices": true
@@ -32008,6 +32073,19 @@ const SUBJECTS = [
                 ],
                 "answer": 3,
                 "exp": "nmapはKali Linuxに標準搭載されている。Kali Linuxはセキュリティ診断用ツールが数百種類プリインストールされたディストリビューション。"
+              },
+              {
+                "id": "c4-13",
+                "cat": "プロトコル・診断コマンド",
+                "text": "カーネルのネットワーク統計情報を表示するコマンドとして、資料の注で紹介されたものはどれか。",
+                "choices": [
+                  "nslookup",
+                  "nmap",
+                  "dig",
+                  "nstat"
+                ],
+                "answer": 3,
+                "exp": "資料の注：「nstat」は、カーネルのネットワーク統計情報を表示する nstat コマンドも実在する（資料では通信状態を確認する netstat として解説）。"
               }
             ],
             "shuffleChoices": true
@@ -32223,6 +32301,45 @@ const SUBJECTS = [
                 ],
                 "answer": 1,
                 "exp": "# で始まる行はコメント（メモ）として無視される。設定の説明を書いておくのに使う。"
+              },
+              {
+                "id": "c5-15",
+                "cat": "設定ファイル",
+                "text": "Apache（Webサーバー）の設定ファイルの例として、資料で紹介されたものはどれか。",
+                "choices": [
+                  "/etc/apache2/sites-available/000-default.conf",
+                  "/etc/samba/smb.conf",
+                  "/etc/unbound/unbound.conf",
+                  "/var/www/html"
+                ],
+                "answer": 0,
+                "exp": "Apacheの設定例のファイル例：/etc/apache2/sites-available/000-default.conf。/etc/samba/smb.conf はSamba、/etc/unbound/unbound.conf はUnbound、/var/www/html はHTMLファイルなどを置くディレクトリ。"
+              },
+              {
+                "id": "c5-16",
+                "cat": "設定ファイル",
+                "text": "Sambaの設定ファイル（smb.conf）で、[global] の下に書かれている設定はどれか。",
+                "choices": [
+                  "path = /srv/samba/share",
+                  "writable = yes",
+                  "workgroup = WORKGROUP",
+                  "guest ok = no"
+                ],
+                "answer": 2,
+                "exp": "[global] には workgroup = WORKGROUP（Windowsのワークグループ名に合わせる）。path・writable・guest ok は共有フォルダの設定 [share] の下に書かれている。"
+              },
+              {
+                "id": "c5-17",
+                "cat": "設定ファイル",
+                "text": "Unboundの設定ファイル（unbound.conf）で、server: の下に書かれている設定の組合せはどれか。",
+                "choices": [
+                  "name と forward-addr",
+                  "interface と access-control",
+                  "DocumentRoot と ServerName",
+                  "path と writable"
+                ],
+                "answer": 1,
+                "exp": "server: の下には interface: 0.0.0.0（待ち受けるIPアドレス）と access-control: 192.168.1.0/24 allow（問い合わせを許可するセグメント）。name と forward-addr は forward-zone: の下。"
               }
             ],
             "shuffleChoices": true
@@ -32354,6 +32471,19 @@ const SUBJECTS = [
                 ],
                 "answer": 3,
                 "exp": "/25のマスクは255.255.255.128。130＝1 0000010 → ネットワークアドレスは172.16.50.128。ホスト部がすべて1の.255はブロードキャストアドレス。使えるのは.129〜.254（126台）。"
+              },
+              {
+                "id": "c6-9",
+                "cat": "サブネット計算",
+                "text": "IPアドレス 172.16.50.130/25 のセグメントで、機器に割り当てられるホストアドレスは全部で何台か。",
+                "choices": [
+                  "2台",
+                  "126台",
+                  "128台",
+                  "254台"
+                ],
+                "answer": 1,
+                "exp": "練習問題の解答：使えるのは 172.16.50.129 〜 172.16.50.254（計126台）。ホスト部が全て0（.128）はネットワークアドレス、全て1（.255）はブロードキャストアドレスのため使えない。"
               }
             ],
             "shuffleChoices": true
