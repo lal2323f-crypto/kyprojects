@@ -58,7 +58,8 @@ tr{page-break-inside:avoid}.no{white-space:nowrap;font-weight:bold;text-align:ce
 tr.ex td{background:#eef6ee}tr.si td{background:#fffbe8}tr.no td{background:#fbeaea}
 .cards{display:flex;gap:4mm;margin:2mm 0}.card{flex:1;border:1.5px solid #555;padding:2mm;text-align:center;font-size:9pt}.cn{font-size:20pt;font-weight:bold}.card.ex{background:#eef6ee}.card.si{background:#fffbe8}.card.no{background:#fbeaea}
 .note{font-size:8pt;margin:1mm 0}.sm td,.sm th{text-align:center;font-size:9pt}.sm2 td{font-size:8.5pt}ul{margin:1mm 0 0 6mm;padding:0}li{margin:0.8mm 0}'''
-h = f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>{CSS}</style></head><body><h1>2学期期末テスト（本番）と模擬①〜⑦・小テストの対応表</h1><div class="sub">地理総合　2026年12月1日実施の本番テスト全{n_all}問を、模擬問題①〜⑦とスライド確認テストのすべてと1問ずつ照らし合わせた結果（本番の正解は正答表が無いので私の判断）</div>{summ}{"".join(body)}{SCORE}{tail}</body></html>'
+from soukatsu import S as SOUKATSU
+h = f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>{CSS}</style></head><body><h1>2学期期末テスト（本番）と模擬①〜⑦・小テストの対応表</h1><div class="sub">地理総合　2026年12月1日実施の本番テスト全{n_all}問を、模擬問題①〜⑦とスライド確認テストのすべてと1問ずつ照らし合わせた結果（本番の正解は正答表が無いので私の判断）</div>{summ}{"".join(body)}{SCORE}{tail}{SOUKATSU}</body></html>'
 open('taiou.html', 'w').write(h)
 print(n_all, ex, si, no_, len(wrong), wrong_in, per, per_ex)
 print([v[0] for v in rows.values() if v[7]=='―'])
