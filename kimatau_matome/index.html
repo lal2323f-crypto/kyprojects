@@ -39503,8 +39503,12 @@ function labelOf(ci) {
 
 // 正解の表示用テキスト（選択肢に記号が含まれていない科目は記号を付ける）
 // 記述の答え合わせ（空白・句読点は無視して比べる）
+// 余白・記号・全角半角・大文字小文字・伸ばし棒の種類のちがいは、すべて同じとみなす
 function normAns(s) {
-  return String(s).normalize("NFKC").replace(/[\s　。．.、,，「」]/g, "");
+  return String(s).normalize("NFKC").toLowerCase()
+    .replace(/[\u200b-\u200f\u2060\ufeff\ufe00-\ufe0f]/g, "")
+    .replace(/[\-‐‑‒–—―−ｰ]/g, "ー")
+    .replace(/[\s　。．.、,，｡､「」『』（）()［］\[\]【】〔〕〈〉《》{}・･·•‧∙⋅◦/／\\:：;；!！?？'"‘’“”〜~＿_*＊]/g, "");
 }
 const typed = {};
 function checkText(qid) {
