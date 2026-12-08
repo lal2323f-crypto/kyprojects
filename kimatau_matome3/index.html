@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3年3学期テスト</title>
+<style>
+  :root {
+    --bg: #f7f9fc;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-light: #dbeafe;
+    --correct: #16a34a;
+    --correct-light: #dcfce7;
+    --wrong: #dc2626;
+    --wrong-light: #fee2e2;
+    --neutral: #64748b;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --subtext: #475569;
+    --radius: 10px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+    padding: 20px 16px 60px;
+  }
+  header { text-align: center; margin-bottom: 24px; }
+  header .subject-label {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    padding: 3px 12px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  header h1 { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1.3; }
+  header p { font-size: 13px; color: var(--subtext); margin-top: 6px; }
+
+  .progress-wrap {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px 20px;
+    margin-bottom: 20px; display: flex; align-items: center; gap: 14px;
+  }
+  .progress-text { font-size: 14px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+  .progress-bar-outer {
+    flex: 1; height: 8px; background: var(--border);
+    border-radius: 99px; overflow: hidden;
+  }
+  .progress-bar-inner {
+    height: 100%; background: var(--primary);
+    border-radius: 99px; transition: width .4s; width: 0%;
+  }
+  .cheer { font-size: 13px; color: var(--subtext); white-space: nowrap; }
+
+  .quiz-section { max-width: 720px; margin: 0 auto; }
+
+  .question-card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 22px 22px 18px;
+    margin-bottom: 18px; border-left: 4px solid var(--primary);
+  }
+  .question-card.answered-correct { border-left-color: var(--correct); }
+  .question-card.answered-wrong   { border-left-color: var(--wrong); }
+
+  .q-number {
+    font-size: 11px; font-weight: 800; letter-spacing: .1em;
+    color: var(--primary); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .question-card.answered-correct .q-number { color: var(--correct); }
+  .question-card.answered-wrong   .q-number { color: var(--wrong); }
+
+  .q-context {
+    font-size: 14px; color: var(--subtext); background: #f1f5f9;
+    border-radius: 6px; padding: 10px 14px; margin-bottom: 10px;
+    line-height: 1.75; border-left: 3px solid #cbd5e1;
+  }
+  .q-text { font-size: 15px; font-weight: 600; line-height: 1.75; margin-bottom: 16px; }
+
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center;
+    vertical-align: middle; margin: 0 2px; font-size: .9em; line-height: 1.1;
+  }
+  .frac span:first-child { border-bottom: 1.5px solid currentColor; padding-bottom: 1px; }
+  .frac span:last-child  { padding-top: 1px; }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 480px) { .choices { grid-template-columns: 1fr; } }
+
+  .choice-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: 8px; background: #fff; cursor: pointer;
+    font-size: 14px; font-weight: 500; color: var(--text);
+    text-align: left; transition: border-color .15s, background .15s, color .15s;
+    line-height: 1.5;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--primary); background: var(--primary-light);
+  }
+  .choice-btn .choice-label {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #e2e8f0; color: var(--subtext);
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+    transition: background .15s, color .15s;
+  }
+  .choice-btn:hover:not(:disabled) .choice-label { background: var(--primary); color: #fff; }
+  .choice-btn.correct { border-color: var(--correct); background: var(--correct-light); color: var(--correct); }
+  .choice-btn.correct .choice-label { background: var(--correct); color: #fff; }
+  .choice-btn.wrong   { border-color: var(--wrong);   background: var(--wrong-light);   color: var(--wrong); }
+  .choice-btn.wrong   .choice-label { background: var(--wrong);   color: #fff; }
+  .choice-btn:disabled { cursor: default; }
+
+  .feedback { margin-top: 10px; font-size: 13px; font-weight: 600; display: none; }
+  .feedback.correct { color: var(--correct); display: block; }
+  .feedback.wrong   { color: var(--wrong);   display: block; }
+
+  #result-box {
+    display: none; background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 28px 24px; margin-bottom: 24px;
+    text-align: center; max-width: 720px; margin-left: auto; margin-right: auto;
+  }
+  #result-box h2 { font-size: 20px; margin-bottom: 6px; }
+  #result-box .score-big {
+    font-size: 48px; font-weight: 900; color: var(--primary); line-height: 1.1; margin: 10px 0 6px;
+  }
+  #result-box .score-sub { font-size: 14px; color: var(--subtext); margin-bottom: 16px; }
+
+  #wrong-list { max-width: 720px; margin: 0 auto 20px; display: none; }
+  #wrong-list h3 { font-size: 15px; font-weight: 700; color: var(--wrong); margin-bottom: 10px; }
+  .wrong-item {
+    background: var(--card); border-radius: 8px; padding: 12px 16px;
+    margin-bottom: 8px; border-left: 3px solid var(--wrong);
+    font-size: 13px; line-height: 1.6;
+  }
+  .wrong-item .wi-q { font-weight: 600; margin-bottom: 4px; }
+  .wrong-item .wi-a { color: var(--correct); }
+
+  #record-section { max-width: 720px; margin: 0 auto 20px; }
+  #record-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  #record-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+    background: var(--card); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow);
+  }
+  #record-table th {
+    background: var(--primary); color: #fff;
+    padding: 8px 12px; font-weight: 700; text-align: center;
+  }
+  #record-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: center; }
+  #record-table tr:last-child td { border-bottom: none; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
+  .btn {
+    padding: 10px 22px; border-radius: 8px; border: none;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-danger  { background: var(--wrong); color: #fff; }
+  .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+
+  .q-cat { margin-left: 8px; font-weight: 700; letter-spacing: 0; color: var(--subtext);
+    background: var(--border); padding: 1px 8px; border-radius: 99px; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#0f172a; --card:#1e293b; --primary:#60a5fa; --primary-light:#1e3a5f;
+    --correct:#4ade80; --correct-light:#14532d; --wrong:#f87171; --wrong-light:#4c1d1d;
+    --border:#334155; --text:#e2e8f0; --subtext:#94a3b8; } }
+  :root[data-theme="dark"] {
+    --bg:#0f172a; --card:#1e293b; --primary:#60a5fa; --primary-light:#1e3a5f;
+    --correct:#4ade80; --correct-light:#14532d; --wrong:#f87171; --wrong-light:#4c1d1d;
+    --border:#334155; --text:#e2e8f0; --subtext:#94a3b8; }
+  .choice-btn { background: var(--card); }
+  .q-context { background: var(--bg); }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body { padding: 0 0 60px; }
+  .view { padding: 0 16px; }
+  .hidden { display: none !important; }
+
+  /* ===== 科目選択画面 ===== */
+  .hero {
+    position: relative; overflow: hidden; color: #fff;
+    background: linear-gradient(135deg, #0b1533 0%, #1e3a8a 55%, #4338ca 100%);
+    padding: calc(34px + env(safe-area-inset-top, 0px)) 24px 38px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.25);
+  }
+  .hero::before {
+    content: ""; position: absolute; inset: 0; opacity: .14; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(120deg, #000 10%, transparent 75%);
+    -webkit-mask-image: linear-gradient(120deg, #000 10%, transparent 75%);
+  }
+  .hero::after {
+    content: ""; position: absolute; width: 260px; height: 260px; right: -80px; top: -90px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(129,140,248,.55), transparent 70%);
+  }
+  .hero-inner { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: .2em; color: #c7d2fe;
+  }
+  .hero-eyebrow::before { content: ""; width: 22px; height: 2px; background: #818cf8; border-radius: 2px; }
+  header.hero { text-align: left; margin-bottom: 0; }
+  .hero h1 { font-size: 30px; font-weight: 900; letter-spacing: .02em; margin-top: 10px; line-height: 1.25; color: #fff; }
+  .hero p.hero-sub { font-size: 13px; color: #c7d2fe; margin-top: 10px; }
+
+  .menu { max-width: 720px; margin: 0 auto; padding: 28px 0 0; }
+  .q-fig { display: block; width: 100%; max-width: 560px; margin: 12px 0 4px; border-radius: 10px; background: #fff; }
+  .note-link { display: inline-block; margin-top: 6px; padding: 6px 12px; border-radius: 999px; background: var(--primary-light); color: var(--primary); font-weight: 800; text-decoration: none; }
+  .menu-note {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-left: 5px solid #f59e0b; border-radius: 14px; padding: 14px 16px; margin-bottom: 22px;
+    font-size: 13.5px; line-height: 1.7;
+  }
+  .quiz-note { margin: 12px 0 18px; font-weight: 700; font-size: 15px; }
+  .menu-note summary { font-weight: 900; font-size: 15px; cursor: pointer; color: #d97706; }
+  .menu-note ol { margin: 10px 0 8px; padding-left: 1.3em; }
+  .menu-note li { margin-bottom: 6px; }
+  .menu-note li b { color: var(--primary); }
+  .menu-note .note-foot { font-weight: 700; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .menu-label {
+    font-size: 13px; font-weight: 700; color: var(--subtext); letter-spacing: .08em;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .menu-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .sel-card {
+    position: relative; display: flex; align-items: center; gap: 16px; width: 100%;
+    text-align: left; background: var(--card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 18px; padding: 20px 18px 20px 22px;
+    margin-bottom: 14px; cursor: pointer; overflow: hidden;
+    box-shadow: 0 4px 16px rgba(15,23,42,.06);
+    transition: transform .18s, box-shadow .18s, border-color .18s;
+    font-family: inherit;
+  }
+  .sel-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+    background: linear-gradient(180deg, #6366f1, #2563eb);
+  }
+  .sel-card.sel-soon { opacity: .5; cursor: default; }
+  .sel-card:hover { transform: translateY(-2px); border-color: #818cf8; box-shadow: 0 10px 28px rgba(67,56,202,.18); }
+  .sel-card:active { transform: scale(.98); }
+  .sel-icon {
+    flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 900; color: #fff;
+    background: linear-gradient(135deg, #4338ca, #2563eb);
+    box-shadow: 0 6px 14px rgba(67,56,202,.35);
+  }
+  .sel-body { flex: 1; min-width: 0; }
+  .sel-eyebrow { font-size: 11px; font-weight: 700; color: var(--subtext); letter-spacing: .1em; }
+  .sel-title { font-size: 20px; font-weight: 900; color: var(--primary); margin: 4px 0 6px; }
+  .sel-meta { font-size: 12.5px; color: var(--subtext); line-height: 1.6; }
+  .sel-best {
+    display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 700;
+    color: var(--correct); background: var(--correct-light); padding: 2px 10px; border-radius: 99px;
+  }
+  .sel-arrow {
+    flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--primary-light); color: var(--primary); font-size: 18px; font-weight: 900;
+    transition: transform .18s;
+  }
+  .sel-card:hover .sel-arrow { transform: translateX(3px); }
+
+  /* ===== 問題画面 ===== */
+  .topbar {
+    position: sticky; top: 0; z-index: 10; margin: 0 -16px 18px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    background: linear-gradient(135deg, #0b1533, #1e3a8a 70%, #4338ca);
+    color: #fff; box-shadow: 0 4px 16px rgba(15,23,42,.2);
+  }
+  .topbar-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    flex-shrink: 0; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12);
+    color: #fff; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 99px;
+    cursor: pointer; font-family: inherit;
+  }
+  .back-btn:hover { background: rgba(255,255,255,.22); }
+  .topbar-text { min-width: 0; }
+  .topbar-eyebrow { font-size: 10.5px; color: #c7d2fe; letter-spacing: .12em; font-weight: 700; }
+  .topbar-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subject-head { max-width: 720px; margin: 0 auto 14px; }
+  .subject-head h2 { font-size: 18px; font-weight: 800; }
+  .subject-head p { font-size: 13px; color: var(--subtext); margin-top: 4px; }
+  .progress-wrap { max-width: 720px; margin-left: auto; margin-right: auto; }
+  :root { padding-top: 0; }
+  .hero-back {
+    display: table; margin-bottom: 14px; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.12); color: #fff; font-size: 13px; font-weight: 700;
+    padding: 6px 12px; border-radius: 99px; cursor: pointer; font-family: inherit;
+  }
+  .hero-back:hover { background: rgba(255,255,255,.22); }
+  .q-ja { font-size: 13.5px; color: var(--subtext); margin: -8px 0 14px; line-height: 1.7; }
+  .q-exp { white-space: pre-line;
+    margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--bg);
+    color: var(--text); font-weight: 500; line-height: 1.7; font-size: 13px;
+  }
+  .q-tbl { border-collapse: collapse; margin: 8px 0; font-size: 12.5px; max-width: 100%; }
+  .q-tbl th, .q-tbl td { border: 1px solid var(--border); padding: 4px 8px; text-align: center; background: var(--card); color: var(--text); }
+  .q-tbl th { background: var(--bg); font-weight: 700; }
+  .q-hl { display: inline-block; padding: 0 4px; border-radius: 4px; background: #facc15; color: #111; font-weight: 900; outline: 2px solid #f59e0b; }
+  .q-context { overflow-x: auto; }
+  .blank { display: inline-block; min-width: 2.2em; padding: 0 6px; margin: 0 3px; border: 1.5px solid currentColor; border-radius: 3px; text-align: center; font-weight: 700; line-height: 1.4; }
+  .q-text code { display: inline-block; margin: 4px 0; padding: 2px 8px; background: #0f172a; color: #e2e8f0; border-radius: 5px; font-family: Consolas, Menlo, monospace; font-size: 13px; font-weight: 500; }
+  .menu-note.alert { background: #fef2f2; border: 2px solid #dc2626; box-shadow: 0 0 0 4px rgba(220,38,38,.12); color: #7f1d1d; font-size: 15px; }
+  .menu-note.alert summary { color: #dc2626; font-size: 20px; }
+  .menu-note.alert b { color: #dc2626; }
+
+  /* ===== 関係者ボタン・生徒情報 ===== */
+  .staff-btn {
+    position: fixed; top: 10px; right: 10px; z-index: 50;
+    font-size: 12px; font-weight: 800; color: #fff; letter-spacing: .05em;
+    background: rgba(15,23,42,.78); border: 1px solid rgba(255,255,255,.35); border-radius: 99px;
+    padding: 6px 14px; cursor: pointer; backdrop-filter: blur(4px); font-family: inherit;
+  }
+  .staff-btn:hover { background: rgba(15,23,42,.92); }
+  .student-badge {
+    display: inline-flex; align-items: center; gap: 10px; margin-top: 12px;
+    font-size: 13px; font-weight: 700; color: #fff;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 99px; padding: 4px 12px;
+  }
+  .student-badge:empty { display: none; }
+  .student-badge button { font: inherit; font-size: 12px; color: #c7d2fe; background: none; border: none; cursor: pointer; text-decoration: underline; }
+  .save-status { margin: -6px 0 14px; font-size: 13px; color: var(--subtext); }
+  .save-status.ok { color: var(--correct); font-weight: 700; }
+  .save-status.ng { color: var(--wrong); font-weight: 700; }
+
+  /* ===== 入力画面（生徒情報・パスワード） ===== */
+  .gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 60px 16px; }
+  .gate-box { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .gate-head { padding: 22px 22px 18px; color: #fff; background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #3730a3 100%); }
+  .gate-head .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #a5b4fc; }
+  .gate-head h2 { font-size: 22px; font-weight: 900; margin-top: 6px; }
+  .gate-body { padding: 20px 22px 22px; }
+  .gate p.note { font-size: 13px; color: var(--subtext); margin-bottom: 16px; line-height: 1.7; }
+  .field { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .field label { width: 5em; font-size: 13px; font-weight: 800; color: var(--subtext); }
+  .field select, .field input, .gate input {
+    flex: 1; width: 100%; font-family: inherit; font-size: 18px; color: var(--text);
+    background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 12px; outline: none;
+  }
+  .field select:focus, .field input:focus, .gate input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  .field span.unit { font-size: 14px; font-weight: 700; }
+  .gate .btn { width: 100%; margin-top: 6px; }
+  .gate .err { min-height: 1.4em; font-size: 13px; font-weight: 700; color: var(--wrong); margin-top: 8px; }
+  .gate .link-btn { display: block; margin: 12px auto 0; font-size: 13px; color: var(--subtext); background: none; border: none; cursor: pointer; text-decoration: underline; font-family: inherit; }
+
+  /* ===== 関係者：結果画面 ===== */
+  #admin-view { max-width: 820px; margin: 0 auto; padding-bottom: 40px; }
+  .admin-tools { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 14px 0 4px; }
+  .admin-tools .upd { font-size: 12px; color: var(--subtext); }
+  .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .admin-group { font-size: 12px; font-weight: 800; color: var(--subtext); margin: 10px 0 2px; letter-spacing: .05em; }
+  .tab-btn {
+    font-family: inherit; font-size: 13px; font-weight: 700; color: var(--subtext);
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 99px; padding: 5px 13px; cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--primary); border-color: var(--primary); }
+  .tab-btn.active { color: #fff; background: var(--primary); border-color: var(--primary); }
+  .tab-btn.mode { font-size: 14px; padding: 7px 16px; }
+  .adm-sel { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .adm-sel span { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--subtext); min-width: 2.6em; }
+  .adm-sel select { flex: 1; min-width: 0; font-family: inherit; font-size: 15px; font-weight: 700; color: var(--text); background: var(--card);
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+  .tab-btn.mode.active { background: #1e1b4b; border-color: #1e1b4b; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .stat .k { font-size: 12px; font-weight: 700; color: var(--subtext); }
+  .stat .v { font-size: 28px; font-weight: 900; line-height: 1.25; }
+  .stat .v small { font-size: 15px; }
+  .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px 8px; }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; border-bottom: 1px solid var(--border); }
+  .chart .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .chart .bar { width: 70%; max-width: 40px; background: var(--primary); border-radius: 4px 4px 0 0; }
+  .chart .cnt { font-size: 11px; font-weight: 800; margin-bottom: 2px; }
+  .chart-axis { display: flex; gap: 6px; }
+  .chart-axis span { flex: 1; text-align: center; font-size: 11px; color: var(--subtext); }
+  .chart-cap { font-size: 12px; color: var(--subtext); margin-top: 6px; }
+  .table-wrap { overflow-x: auto; }
+  .res-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; background: var(--card); border-radius: 12px; overflow: hidden; }
+  .res-table th { text-align: left; font-weight: 800; color: var(--subtext); padding: 9px 8px; border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; }
+  .res-table th.sorted { color: var(--primary); }
+  .res-table td { padding: 9px 8px; border-bottom: 1px dashed var(--border); white-space: nowrap; }
+  .res-table tr:last-child td { border-bottom: none; }
+  .res-table td.full { color: var(--correct); font-weight: 900; }
+  .res-table td.low { color: var(--wrong); font-weight: 900; }
+  .res-table td.date { color: var(--subtext); }
+  .del-btn { font: inherit; font-size: 13px; color: var(--subtext); background: none; border: none; text-decoration: underline; cursor: pointer; }
+  .del-btn:hover { color: var(--wrong); }
+  .admin-msg { padding: 30px 0; text-align: center; color: var(--subtext); font-size: 14px; }
+  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .q-map-cap { font-size: 11px; color: var(--subtext); text-align: center; }
+  .q-map { display: block; max-width: 100%; height: auto; margin: 4px auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  .show-ans { margin: 4px 0 10px; }
+  .q-model { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: var(--correct-light); color: var(--text); font-size: 15px; line-height: 1.7; }
+  .choices.self { grid-template-columns: 1fr 1fr; }
+  .q-context { max-height: 340px; overflow-y: auto; }
+  .q-ins { font-size: 13px; font-weight: 700; color: var(--subtext); margin-bottom: 6px; }
+  .q-input input { width: 100%; font-family: inherit; font-size: 18px; color: var(--text); background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none; }
+  .q-input input:focus { border-color: var(--primary); }
+  .q-input input.ok { border-color: var(--correct); background: var(--correct-light); }
+  .q-input input.ng { border-color: var(--wrong); background: var(--wrong-light); }
+  .q-input-btns { display: flex; gap: 8px; margin: 8px 0 6px; }
+  .q-input-btns .btn { flex: 1; }
+  .q-input + .choices { display: none !important; }
+  .choice-btn.picked { border-color: var(--primary, #3b82f6); background: rgba(59,130,246,.18); }
+  .q-multi-btns { margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<button class="staff-btn" id="staff-btn" onclick="openStaff()">関係者</button>
+
+<!-- 生徒情報の入力画面（初回のみ） -->
+<div id="student-view" class="gate hidden">
+  <div class="gate-box">
+    <div class="gate-head"><div class="eyebrow">3年3学期テスト</div><h2>はじめに</h2></div>
+    <div class="gate-body">
+      <p class="note">学年・組・出席番号を入力してください。この端末に保存されるので、次回からは入力不要です。</p>
+      <div class="field"><label for="in-y">学年</label>
+        <select id="in-y"><option value="">--</option><option>1</option><option>2</option><option>3</option></select><span class="unit">年</span></div>
+      <div class="field"><label for="in-c">組</label>
+        <input id="in-c" type="number" inputmode="numeric" min="1" max="99" placeholder="例 4"><span class="unit">組</span></div>
+      <div class="field"><label for="in-n">出席番号</label>
+        <input id="in-n" type="number" inputmode="numeric" min="1" max="99" placeholder="例 12"><span class="unit">番</span></div>
+      <button class="btn btn-primary" onclick="saveStudent()">はじめる</button>
+      <div class="err" id="student-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 関係者パスワード画面 -->
+<div id="pw-view" class="gate hidden">
+  <div class="gate-box">
+    <div class="gate-head"><div class="eyebrow">関係者用</div><h2>パスワード</h2></div>
+    <div class="gate-body">
+      <p class="note">関係者用のパスワードを入力してください。</p>
+      <input type="password" id="pw-input" placeholder="パスワード" autocomplete="off" onkeydown="if(event.key==='Enter')checkPw()">
+      <button class="btn btn-primary" onclick="checkPw()">ひらく</button>
+      <div class="err" id="pw-err"></div>
+      <button class="link-btn" onclick="closeStaff()">‹ もどる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 関係者：結果画面 -->
+<div id="admin-view" class="view hidden">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <button class="back-btn" onclick="closeStaff()">‹ 戻る</button>
+      <div class="topbar-text">
+        <div class="topbar-eyebrow">関係者用</div>
+        <div class="topbar-title">提出結果・閲覧記録</div>
+      </div>
+    </div>
+  </div>
+  <div class="admin-tools">
+    <div class="admin-tabs" id="mode-tabs"></div>
+    <div><span class="upd" id="upd-time"></span> <button class="tab-btn" onclick="loadAdmin()">↻ 更新</button></div>
+  </div>
+  <div id="set-tabs"></div>
+  <div class="admin-group">クラス</div>
+  <div class="admin-tabs" id="class-tabs"></div>
+  <div id="admin-body"></div>
+</div>
+
+<!-- 科目選択画面 -->
+<div id="menu-view">
+  <header class="hero">
+    <div class="hero-inner">
+      <button class="hero-back hidden" id="hero-back" onclick="goUp()"></button>
+      <div class="hero-eyebrow" id="hero-eyebrow">3年 3学期</div>
+      <h1 id="hero-title">3年3学期テスト</h1>
+      <p class="hero-sub" id="hero-sub">選択肢を選ぶとその場で採点。出題順は毎回ランダムです。</p>
+      <div class="student-badge" id="student-badge"></div>
+    </div>
+  </header>
+  <div class="view">
+    <div class="menu">
+      <div id="menu-note"></div>
+      <div class="menu-label" id="menu-label">解く科目を選んでください</div>
+      <div id="menu-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 問題画面 -->
+<div id="quiz-view" class="view hidden">
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <button class="back-btn" id="back-btn" onclick="goUp()">‹ 科目一覧</button>
+    <div class="topbar-text">
+      <div class="topbar-eyebrow" id="topbar-eyebrow">3年3学期テスト</div>
+      <div class="topbar-title" id="topbar-title"></div>
+    </div>
+  </div>
+</div>
+
+<div class="subject-head">
+  <h2 id="subject-title"></h2>
+  <p id="subject-desc"></p>
+  <div id="quiz-note"></div>
+</div>
+
+<div class="progress-wrap">
+  <span class="progress-text" id="prog-text">0 / 0</span>
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="prog-bar"></div></div>
+  <span class="cheer" id="cheer-text">がんばって！</span>
+</div>
+
+<div class="quiz-section" id="quiz"></div>
+
+<div id="result-box">
+  <h2>全問解答完了！</h2>
+  <div class="score-big" id="score-big">0／0</div>
+  <div class="score-sub" id="score-sub"></div>
+  <div class="save-status" id="save-status"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="restartAll()">問題の順番を変えてもう一度</button>
+    <button class="btn btn-outline" onclick="restartWrong()">間違えた問題のみもう一度</button>
+  </div>
+</div>
+
+<div id="wrong-list">
+  <h3>間違えた問題</h3>
+  <div id="wrong-items"></div>
+</div>
+
+
+<div id="record-section">
+  <h3 id="record-title">成長記録</h3>
+  <table id="record-table">
+    <thead>
+      <tr><th>回</th><th>日付</th><th>正解数</th><th>正答率</th><th>前回比</th></tr>
+    </thead>
+    <tbody id="record-body"></tbody>
+  </table>
+  <div class="btn-row" style="margin-top:12px">
+    <button class="btn btn-danger" onclick="clearRecord()">記録をリセット</button>
+  </div>
+</div>
+
+</div><!-- /quiz-view -->
+
+<script>
+// =====================
+// 科目データ
+// 問題セット: { id, tab, eyebrow, icon, meta, title, desc, recordKey, questions, choiceLabels? }
+// まとめ(単元一覧): { id, tab, eyebrow, icon, meta, title, desc, children: [問題セット...] }
+// 問題: { id, cat, context?, text, ja?, choices, answer(0始まり), exp? }
+// =====================
+const SUBJECTS = [
+  { "id": "net", "tab": "ネットワーク", "eyebrow": "ネットワーク", "icon": "🌐", "meta": "準備中", "soon": true },
+];
+
+// 科目ごとの解答状態（タブを切り替えても途中経過を保持）
+const states = {};
+let current = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function st() { return states[current.id]; }
+
+function esc(t) {
+  return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+// id から項目と親を探す（親がなければトップ）
+function findNode(id, list = SUBJECTS, parent = null) {
+  for (const n of list) {
+    if (n.id === id) return { node: n, parent };
+    if (n.children) { const r = findNode(id, n.children, n); if (r) return r; }
+  }
+  return null;
+}
+
+function countLabel(g, hero) {
+  const n = g.children.length, q = countQuestions(g);
+  if (q) return hero ? `${n}単元 ・ 全${q}問` : `${n}単元`;
+  if (g.children.some(c => c.children)) return `${n}${g.unitName || "科目"}`;
+  return hero ? `${n}回分（PDF）` : `${n}回分`;
+}
+
+// 同じ問題が「まとめ」セットにも入っているときは1問として数える
+function countQuestions(n, ids = new Set()) {
+  if (n.questions) n.questions.forEach(q => ids.add(q.id));
+  (n.children || []).forEach(c => countQuestions(c, ids));
+  return ids.size;
+}
+
+function renderMenu(group, parent) {
+  const items = group ? group.children : SUBJECTS;
+  document.getElementById("hero-back").classList.toggle("hidden", !group);
+  document.getElementById("hero-back").textContent = "‹ " + (parent ? parent.tab : "科目一覧");
+  document.getElementById("hero-eyebrow").textContent = group ? "3年3学期テスト" + (parent ? " ・ " + parent.tab : "") : "3年 3学期";
+  document.getElementById("hero-title").textContent = group ? group.title : "3年3学期テスト";
+  document.getElementById("hero-sub").textContent = group
+    ? countLabel(group, true)
+    : "選択肢を選ぶとその場で採点。出題順は毎回ランダムです。";
+  document.getElementById("menu-label").textContent = group ? "解く単元を選んでください" : "解く科目を選んでください";
+  document.getElementById("menu-note").innerHTML = group && group.note
+    ? `<details class="menu-note ${group.noteClass || ""}" open><summary>${group.noteTitle || "📌 このサイトだけでは補えない部分"}</summary>${group.note}</details>` : "";
+  const list = document.getElementById("menu-list");
+  list.innerHTML = "";
+  items.forEach(s => {
+    let records = [];
+    if (s.recordKey) { try { records = JSON.parse(localStorage.getItem(s.recordKey) || "[]"); } catch(e) {} }
+    const best = records.length ? Math.max(...records.map(r => r.pct)) : null;
+    const meta = s.children
+      ? `${countLabel(s, false)} ・ ${esc(s.meta)}`
+      : s.questions ? `全${s.questions.length}問 ・ ${esc(s.meta)}` : esc(s.meta);
+    const b = document.createElement("button");
+    b.className = "sel-card";
+    b.innerHTML = `<div class="sel-icon">${esc(s.icon)}</div>
+      <div class="sel-body">
+        <div class="sel-eyebrow">${esc(s.eyebrow)}</div>
+        <div class="sel-title">${esc(s.tab)}</div>
+        <div class="sel-meta">${meta}</div>
+        ${best === null ? "" : `<span class="sel-best">最高 ${best}%（${records.length}回挑戦）</span>`}
+      </div>
+      <div class="sel-arrow">›</div>`;
+    if (s.soon) { b.disabled = true; b.classList.add("sel-soon"); }
+    else if (s.href) b.onclick = () => { logView(s); window.open(s.href, "_blank", "noopener"); };
+    else b.onclick = () => { location.hash = s.id; };
+    list.appendChild(b);
+  });
+}
+
+// ひとつ上の画面へ（単元 → 単元一覧 → 科目一覧）
+function goUp() {
+  const f = findNode(location.hash.slice(1));
+  const url = location.pathname + location.search + (f && f.parent ? "#" + f.parent.id : "");
+  history.pushState(null, "", url);
+  route();
+}
+
+// 画面の切り替え：#admin → 関係者、生徒情報なし → 入力画面、問題セット → 問題画面、まとめ → 単元一覧、なし → 科目一覧
+const VIEWS = ["student-view", "pw-view", "admin-view", "menu-view", "quiz-view"];
+function showView(id) {
+  VIEWS.forEach(v => document.getElementById(v).classList.toggle("hidden", v !== id));
+  document.getElementById("staff-btn").classList.toggle("hidden", id === "pw-view" || id === "admin-view");
+}
+
+function route() {
+  const hash = location.hash.slice(1);
+  if (hash === "admin") {
+    if (isStaff()) { showView("admin-view"); renderAdmin(); loadAdmin(); }
+    else { showView("pw-view"); setTimeout(() => document.getElementById("pw-input").focus(), 100); }
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (!getStudent()) { showView("student-view"); window.scrollTo(0, 0); return; }
+  renderBadge();
+  if (!route.resent) { route.resent = true; resendViews(); logVisit(); }
+  const f = findNode(hash);
+  const isQuiz = !!(f && f.node.questions);
+  showView(isQuiz ? "quiz-view" : "menu-view");
+  if (isQuiz) {
+    document.getElementById("back-btn").textContent = "‹ " + (f.parent ? f.parent.tab : "科目一覧");
+    document.getElementById("topbar-eyebrow").textContent = f.parent ? "3年3学期テスト ・ " + f.parent.tab : "3年3学期テスト";
+    selectSubject(f.node);
+  } else {
+    renderMenu(f && f.node.children ? f.node : null, f && f.node.children ? f.parent : null);
+  }
+  window.scrollTo(0, 0);
+}
+
+// =====================
+// 生徒情報（この端末に保存）
+// =====================
+const STUDENT_KEY = "final3_student";
+function getStudent() {
+  // まだ登録していなければ、2学期版で登録した学年・組・番号を引き継ぐ
+  try { const raw = localStorage.getItem(STUDENT_KEY); const s = JSON.parse(raw === null ? (localStorage.getItem("final2_student") || "null") : raw); return s && s.y && s.c && s.n ? s : null; }
+  catch(e) { return null; }
+}
+function studentLabel(s) { return `${s.y}年${s.c}組${s.n}番`; }
+function studentKey(s) { return `${s.y}-${s.c}-${s.n}`; }
+function renderBadge() {
+  const s = getStudent();
+  document.getElementById("student-badge").innerHTML = s
+    ? `👤 ${esc(studentLabel(s))} <button onclick="changeStudent()">変更</button>` : "";
+}
+function saveStudent() {
+  const y = document.getElementById("in-y").value;
+  const c = document.getElementById("in-c").value.trim();
+  const n = document.getElementById("in-n").value.trim();
+  const err = document.getElementById("student-err");
+  if (!y || !/^\d{1,2}$/.test(c) || +c < 1 || !/^\d{1,2}$/.test(n) || +n < 1) { err.textContent = "学年・組・出席番号をすべて入力してください"; return; }
+  const s = { y: +y, c: +c, n: +n };
+  if (!confirm(`${studentLabel(s)} で登録します。よろしいですか？`)) return;
+  try { localStorage.setItem(STUDENT_KEY, JSON.stringify(s)); } catch(e) {}
+  err.textContent = "";
+  route();
+}
+function changeStudent() {
+  const s = getStudent();
+  if (s) {
+    document.getElementById("in-y").value = s.y;
+    document.getElementById("in-c").value = s.c;
+    document.getElementById("in-n").value = s.n;
+  }
+  try { localStorage.setItem(STUDENT_KEY, "null"); } catch(e) {}
+  route();
+}
+
+// =====================
+// 結果・閲覧の送信（Firebase）
+// =====================
+const FIREBASE_URL = "https://quiz-as-20efb-default-rtdb.asia-southeast1.firebasedatabase.app";
+const RESULT_PATH = id => FIREBASE_URL + "/results/final3_" + id;
+const VIEW_PATH = id => FIREBASE_URL + "/results/final3_pdf_" + id;
+const USERS_PATH = FIREBASE_URL + "/results/final3_users";
+// ページを開いた（番号を登録した）ことを記録する：関係者の「使った人」で見られる
+const VISIT_KEY = "final3_visit";
+function logVisit() {
+  const s = getStudent();
+  if (!s) return;
+  let v = {};
+  try { v = JSON.parse(localStorage.getItem(VISIT_KEY) || "{}"); } catch(e) {}
+  if (v.k !== studentKey(s)) v = { k: studentKey(s) };
+  const now = Date.now();
+  v.count = (v.count || 0) + 1; v.first = v.first || now; v.ts = now;
+  try { localStorage.setItem(VISIT_KEY, JSON.stringify(v)); } catch(e) {}
+  fetch(USERS_PATH + "/" + v.k + ".json", { method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ y: s.y, c: s.c, n: s.n, count: v.count, first: v.first, ts: v.ts }), keepalive: true }).catch(() => {});
+}
+
+async function submitResult(correct, total, pct) {
+  const s = getStudent();
+  const el = document.getElementById("save-status");
+  if (!s) return;
+  const url = RESULT_PATH(current.id) + "/" + studentKey(s) + ".json";
+  el.className = "save-status"; el.textContent = "結果を送信中…";
+  try {
+    let prev = null;
+    const r = await fetch(url);
+    if (r.ok) prev = await r.json();
+    const count = (prev && prev.count || 0) + 1;
+    // スコアは最高点を残し、提出日と解いた回数は毎回更新
+    const best = prev && prev.score > correct ? prev : { score: correct, pct };
+    const data = { y: s.y, c: s.c, n: s.n, score: best.score, total, pct: best.pct, last: correct, ts: Date.now(), count };
+    const w = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    if (!w.ok) throw new Error(w.status);
+    el.className = "save-status ok"; el.textContent = `✓ ${studentLabel(s)} の結果を送信しました（${count}回目）`;
+  } catch(e) {
+    el.className = "save-status ng"; el.textContent = "結果を送信できませんでした（通信を確認してください）";
+  }
+}
+
+// 模擬問題のPDFを開いたことを記録する（開くのは止めない）
+// PDFを開くとこのページは裏に回るので、通信は1回だけにして先に送る。
+// 回数はこの端末に記録し、送れなかった分は次にページを開いたときに送り直す。
+const VIEWLOG_PREFIX = "final3_viewlog_";
+function putView(id, data) {
+  const url = VIEW_PATH(id) + "/" + studentKey(data) + ".json";
+  const opt = { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ y: data.y, c: data.c, n: data.n, count: data.count, first: data.first, ts: data.ts }) };
+  const done = r => { if (r.ok) { try { const cur = JSON.parse(localStorage.getItem(VIEWLOG_PREFIX + id) || "{}"); if (cur.ts === data.ts) { cur.sent = true; localStorage.setItem(VIEWLOG_PREFIX + id, JSON.stringify(cur)); } } catch(e) {} } };
+  return fetch(url, { ...opt, keepalive: true }).then(done).catch(() => fetch(url, opt).then(done).catch(() => {}));
+}
+function logView(node) {
+  const s = getStudent();
+  if (!s) return;
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem(VIEWLOG_PREFIX + node.id) || "{}"); } catch(e) {}
+  if (studentKey(prev.y ? prev : s) !== studentKey(s)) prev = {};
+  const now = Date.now();
+  const data = { y: s.y, c: s.c, n: s.n, count: (prev.count || 0) + 1, first: prev.first || now, ts: now, sent: false };
+  try { localStorage.setItem(VIEWLOG_PREFIX + node.id, JSON.stringify(data)); } catch(e) {}
+  putView(node.id, data);
+}
+function resendViews() {
+  const s = getStudent();
+  if (!s) return;
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith(VIEWLOG_PREFIX)).forEach(k => {
+      const d = JSON.parse(localStorage.getItem(k) || "{}");
+      if (d.y && !d.sent && studentKey(d) === studentKey(s)) putView(k.slice(VIEWLOG_PREFIX.length), d);
+    });
+  } catch(e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") resendViews(); });
+
+// =====================
+// 関係者
+// =====================
+const STAFF_PASSWORD = "ky";
+const STAFF_KEY = "final3_staff";
+function isStaff() { try { return sessionStorage.getItem(STAFF_KEY) === "1"; } catch(e) { return false; } }
+let staffReturn = "";
+function openStaff() {
+  staffReturn = location.hash;
+  location.hash = "admin";
+}
+function closeStaff() {
+  const back = staffReturn && staffReturn !== "#admin" ? staffReturn : "";
+  history.pushState(null, "", location.pathname + location.search + back);
+  route();
+}
+function checkPw() {
+  const inp = document.getElementById("pw-input");
+  if (inp.value === STAFF_PASSWORD) {
+    try { sessionStorage.setItem(STAFF_KEY, "1"); } catch(e) {}
+    inp.value = ""; document.getElementById("pw-err").textContent = "";
+    route();
+  } else {
+    document.getElementById("pw-err").textContent = "パスワードが違います";
+    inp.select();
+  }
+}
+
+// 問題セット・PDF の一覧（グループ名つき）
+function collect(pred, list = SUBJECTS, path = []) {
+  let out = [];
+  list.forEach(n => {
+    if (pred(n)) {
+      const sp = path[0] === "模擬問題" && path.length > 1 ? 1 : 0;  // 模擬問題PDFは科目（国語・英語…）で分ける
+      out.push({ node: n, subj: path[sp] || n.tab, group: path.slice(sp + 1).join(" ・ ") || path[sp] || n.tab });
+    }
+    if (n.children) out = out.concat(collect(pred, n.children, path.concat(n.tab)));
+  });
+  return out;
+}
+const QUIZ_SETS = () => collect(n => !!n.questions);
+const PDF_SETS = () => collect(n => !!n.href);
+
+const admin = { mode: "user", set: { quiz: null, pdf: "__all" }, cls: null, data: {}, sort: "n", asc: true, loading: false, error: false };
+function adminList() { return admin.mode === "quiz" ? QUIZ_SETS() : admin.mode === "pdf" ? PDF_SETS() : []; }
+function adminSet() {
+  if (admin.mode === "user") return "__users";
+  if (admin.mode === "pdf" && admin.set.pdf === "__all") return "__all";
+  const list = adminList();
+  if (!list.some(x => x.node.id === admin.set[admin.mode])) admin.set[admin.mode] = list.length ? list[0].node.id : null;
+  return admin.set[admin.mode];
+}
+function dataKey() { return admin.mode + ":" + adminSet(); }
+
+function renderAdmin() {
+  document.getElementById("mode-tabs").innerHTML = [["user", "👤 使った人"], ["quiz", "📝 問題の結果"], ["pdf", "📄 PDFの閲覧"]].map(([m, l]) =>
+    `<button class="tab-btn mode${admin.mode === m ? " active" : ""}" onclick="pickMode('${m}')">${l}</button>`).join("");
+  const cur = adminSet();
+  // 科目ボタン → 単元・問題セットを選ぶ（長い一覧をスクロールしなくてよいように）
+  const alist = adminList();
+  const curX = alist.find(x => x.node.id === cur);
+  const subjs = [...new Set(alist.map(x => x.subj))];
+  let pick = "";
+  if (admin.mode !== "user") {
+    pick += `<div class="admin-tabs">${admin.mode === "pdf" ? `<button class="tab-btn${cur === "__all" ? " active" : ""}" onclick="pickSet('__all')">すべてのPDF</button>` : ""}${
+      subjs.map(s => `<button class="tab-btn${curX && curX.subj === s ? " active" : ""}" onclick="pickSubj(${esc(JSON.stringify(s))})">${esc(s)}</button>`).join("")}</div>`;
+    if (curX) {
+      const inSubj = alist.filter(x => x.subj === curX.subj);
+      const groups = [...new Set(inSubj.map(x => x.group))];
+      const sets = inSubj.filter(x => x.group === curX.group);
+      if (groups.length > 1) pick += `<label class="adm-sel"><span>単元</span><select onchange="pickGroup(this.value)">${
+        groups.map(g => `<option value="${esc(g)}"${g === curX.group ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>`;
+      pick += `<label class="adm-sel"><span>${admin.mode === "pdf" ? "PDF" : "問題"}</span><select onchange="pickSet(this.value)">${
+        sets.map(x => `<option value="${x.node.id}"${x.node.id === cur ? " selected" : ""}>${esc(x.node.tab)}</option>`).join("")}</select></label>`;
+    }
+  }
+  document.getElementById("set-tabs").innerHTML = pick;
+
+  const rows = Object.entries(admin.data[dataKey()] || {}).map(([k, v]) => ({ key: k, ...v }));
+  const classes = {};
+  rows.forEach(r => { const c = `${r.y}-${r.c}`; (classes[c] = classes[c] || []).push(r); });
+  const ckeys = Object.keys(classes).sort((a, b) => { const [ay, ac] = a.split("-").map(Number), [by, bc] = b.split("-").map(Number); return ay - by || ac - bc; });
+  if (!ckeys.includes(admin.cls)) admin.cls = ckeys[0] || null;
+  document.getElementById("class-tabs").innerHTML = ckeys.map(c => {
+    const [y, cl] = c.split("-");
+    return `<button class="tab-btn${c === admin.cls ? " active" : ""}" onclick="pickClass('${c}')">${y}年${cl}組（${classes[c].length}）</button>`;
+  }).join("") || `<span class="upd">—</span>`;
+
+  const body = document.getElementById("admin-body");
+  if (!cur) { body.innerHTML = `<div class="admin-msg">まだ対象がありません</div>`; return; }
+  if (admin.loading && !admin.data[dataKey()]) { body.innerHTML = `<div class="admin-msg">読み込み中…</div>`; return; }
+  if (admin.error) { body.innerHTML = `<div class="admin-msg" style="color:var(--wrong)">読み込めませんでした。通信を確認して「更新」を押してください。</div>`; return; }
+  if (!admin.cls) { body.innerHTML = `<div class="admin-msg">${admin.mode === "quiz" ? "まだ提出がありません" : "まだ誰も開いていません"}</div>`; return; }
+  if (admin.mode === "user") {
+    const list = classes[admin.cls];
+    const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    const sorted = [...list].sort((a, b) => ((a[admin.sort] ?? 0) - (b[admin.sort] ?? 0)) * (admin.asc ? 1 : -1) || a.n - b.n);
+    const th = cols => cols.map(([k, l]) => `<th class="${admin.sort === k ? "sorted" : ""}" onclick="sortBy('${k}')">${l}${admin.sort === k ? (admin.asc ? " ↑" : " ↓") : ""}</th>`).join("");
+    body.innerHTML = `
+      <div class="stats">
+        <div class="stat"><div class="k">使った人（全クラス）</div><div class="v">${rows.length}<small>人</small></div></div>
+        <div class="stat"><div class="k">このクラス</div><div class="v">${list.length}<small>人</small></div></div>
+      </div>
+      <div class="table-wrap"><table class="res-table">
+        <thead><tr>${th([["n", "番号"], ["first", "最初に使った日時"], ["ts", "最後に使った日時"], ["count", "開いた回数"]])}</tr></thead>
+        <tbody>${sorted.map(r => `<tr>
+          <td>${r.n}番</td><td class="date">${r.first ? md(r.first) : "—"}</td><td class="date">${r.ts ? md(r.ts) : "—"}</td>
+          <td>${r.count ? r.count + "回" : "—"}</td></tr>`).join("")}
+        </tbody></table></div>
+      <div class="chart-cap">番号を登録した人・問題を解いた人・PDFを開いた人です。「開いた回数」はこの機能を付けた後に数えた回数です（—はそれより前にだけ使った人）。</div>`;
+    return;
+  }
+
+  const list = classes[admin.cls];
+  const md = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const sorted = [...list].sort((a, b) => ((a[admin.sort] ?? 0) - (b[admin.sort] ?? 0)) * (admin.asc ? 1 : -1) || a.n - b.n);
+  const th = cols => cols.map(([k, l]) => `<th class="${admin.sort === k ? "sorted" : ""}" onclick="sortBy('${k}')">${l}${admin.sort === k ? (admin.asc ? " ↑" : " ↓") : ""}</th>`).join("");
+
+  if (admin.mode === "pdf" && cur === "__all") {
+    const times = list.reduce((t, r) => t + (r.count || 1), 0);
+    body.innerHTML = `
+      <div class="stats">
+        <div class="stat"><div class="k">開いた人</div><div class="v">${list.length}<small>人</small></div></div>
+        <div class="stat"><div class="k">開いた回数（合計）</div><div class="v">${times}<small>回</small></div></div>
+      </div>
+      <div class="table-wrap"><table class="res-table">
+        <thead><tr>${th([["n", "番号"], ["count", "開いた回数"], ["ts", "最後に開いた日時"]])}<th>開いたPDF</th></tr></thead>
+        <tbody>${sorted.map(r => `<tr>
+          <td>${r.n}番</td><td>${r.count}回</td><td class="date">${md(r.ts)}</td>
+          <td style="white-space:normal">${r.pdfs.map(esc).join("、")}</td></tr>`).join("")}
+        </tbody></table></div>`;
+    return;
+  }
+  if (admin.mode === "pdf") {
+    const times = list.reduce((t, r) => t + (r.count || 1), 0);
+    body.innerHTML = `
+      <div class="stats">
+        <div class="stat"><div class="k">開いた人</div><div class="v">${list.length}<small>人</small></div></div>
+        <div class="stat"><div class="k">開いた回数（合計）</div><div class="v">${times}<small>回</small></div></div>
+      </div>
+      <div class="table-wrap"><table class="res-table">
+        <thead><tr>${th([["n", "番号"], ["count", "開いた回数"], ["first", "最初に開いた日時"], ["ts", "最後に開いた日時"]])}<th></th></tr></thead>
+        <tbody>${sorted.map(r => `<tr>
+          <td>${r.n}番</td><td>${r.count || 1}回</td>
+          <td class="date">${r.first ? md(r.first) : "—"}</td><td class="date">${r.ts ? md(r.ts) : "—"}</td>
+          <td><button class="del-btn" onclick="deleteRow('${r.key}')">消す</button></td></tr>`).join("")}
+        </tbody></table></div>`;
+    return;
+  }
+
+  const node = findNode(cur).node;
+  const total = node.questions.length;
+  const avg = Math.round(list.reduce((t, r) => t + r.score / (r.total || total) * 100, 0) / list.length);
+  const full = list.filter(r => r.score >= (r.total || total)).length;
+  const low = list.filter(r => r.score / (r.total || total) < .6).length;
+  const step = Math.max(1, Math.ceil(total / 8)), bins = [];
+  for (let b = 0; b <= total; b += step) bins.push({ from: b, n: 0 });
+  list.forEach(r => { bins[Math.min(Math.floor(r.score / step), bins.length - 1)].n++; });
+  const maxN = Math.max(...bins.map(b => b.n), 1);
+  body.innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="k">平均</div><div class="v">${avg}<small>%</small></div></div>
+      <div class="stat"><div class="k">提出</div><div class="v">${list.length}<small>人</small></div></div>
+      <div class="stat"><div class="k">満点</div><div class="v">${full}<small>人</small></div></div>
+      <div class="stat"><div class="k">60%未満</div><div class="v">${low}<small>人</small></div></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart">${bins.map(b => `<div class="col">${b.n ? `<div class="cnt">${b.n}人</div>` : ""}<div class="bar" style="height:${b.n / maxN * 85}%"></div></div>`).join("")}</div>
+      <div class="chart-axis">${bins.map(b => `<span>${b.from}</span>`).join("")}</div>
+    </div>
+    <div class="chart-cap">点数の分布（${total}点満点・${list.length}人）※スコアは最高点</div>
+    <div class="table-wrap"><table class="res-table">
+      <thead><tr>${th([["n", "番号"], ["score", "スコア"], ["pct", "正答率"], ["ts", "提出日時"], ["count", "解いた回数"]])}<th></th></tr></thead>
+      <tbody>${sorted.map(r => { const tt = r.total || total; return `<tr>
+        <td>${r.n}番</td>
+        <td>${r.score} / ${tt}</td>
+        <td class="${r.score >= tt ? "full" : r.score / tt < .6 ? "low" : ""}">${Math.round(r.score / tt * 100)}%</td>
+        <td class="date">${r.ts ? md(r.ts) : "—"}</td>
+        <td>${r.count || 1}回</td>
+        <td><button class="del-btn" onclick="deleteRow('${r.key}')">消す</button></td></tr>`; }).join("")}
+      </tbody></table></div>`;
+}
+function pickMode(m) { admin.mode = m; admin.cls = null; admin.sort = "n"; admin.asc = true; renderAdmin(); if (!admin.data[dataKey()]) loadAdmin(); }
+function pickSubj(s) { const x = adminList().find(x => x.subj === s); if (x) pickSet(x.node.id); }
+function pickGroup(g) {
+  const cur = adminList().find(x => x.node.id === adminSet());
+  const x = adminList().find(x => x.subj === (cur && cur.subj) && x.group === g); if (x) pickSet(x.node.id);
+}
+function pickSet(id) { admin.set[admin.mode] = id; admin.cls = null; renderAdmin(); if (!admin.data[dataKey()]) loadAdmin(); }
+function pickClass(c) { admin.cls = c; renderAdmin(); }
+function sortBy(k) { if (admin.sort === k) admin.asc = !admin.asc; else { admin.sort = k; admin.asc = k === "n"; } renderAdmin(); }
+function adminPath() { return (admin.mode === "quiz" ? RESULT_PATH : VIEW_PATH)(adminSet()); }
+function pdfShort(x) { return x.group.split(" ・ ").slice(-1)[0] + x.node.tab.replace("模擬問題", ""); }
+async function loadAdmin() {
+  if (!adminSet()) { renderAdmin(); return; }
+  const key = dataKey();
+  admin.loading = true; admin.error = false; renderAdmin();
+  try {
+    if (adminSet() === "__users") {
+      // 登録の記録＋これまでの解答・閲覧の記録から、使った人をまとめる
+      const paths = [USERS_PATH].concat(QUIZ_SETS().map(x => RESULT_PATH(x.node.id)), PDF_SETS().map(x => VIEW_PATH(x.node.id)));
+      const all = await Promise.all(paths.map(async (u, i) => {
+        const r = await fetch(u + ".json");
+        if (!r.ok) throw new Error(r.status);
+        return { users: i === 0, d: (await r.json()) || {} };
+      }));
+      const agg = {};
+      all.forEach(({ users, d }) => Object.entries(d).forEach(([k, v]) => {
+        if (!v || !v.y) return;
+        const a = agg[k] = agg[k] || { y: v.y, c: v.c, n: v.n, first: 0, ts: 0, count: 0 };
+        const f = v.first || v.ts || 0, l = v.ts || 0;
+        if (f && (!a.first || f < a.first)) a.first = f;
+        if (l > a.ts) a.ts = l;
+        if (users) a.count = v.count || 0;
+      }));
+      admin.data[key] = agg;
+    } else if (adminSet() === "__all") {
+      // すべてのPDFの記録を集めて、生徒ごとにまとめる
+      const sets = PDF_SETS();
+      const all = await Promise.all(sets.map(async x => {
+        const r = await fetch(VIEW_PATH(x.node.id) + ".json");
+        if (!r.ok) throw new Error(r.status);
+        return { x, d: (await r.json()) || {} };
+      }));
+      const agg = {};
+      all.forEach(({ x, d }) => Object.entries(d).forEach(([k, v]) => {
+        const a = agg[k] = agg[k] || { y: v.y, c: v.c, n: v.n, count: 0, ts: 0, pdfs: [] };
+        a.count += v.count || 1; a.ts = Math.max(a.ts, v.ts || 0); a.pdfs.push(pdfShort(x));
+      }));
+      admin.data[key] = agg;
+    } else {
+      const r = await fetch(adminPath() + ".json");
+      if (!r.ok) throw new Error(r.status);
+      admin.data[key] = (await r.json()) || {};
+    }
+    const d = new Date();
+    document.getElementById("upd-time").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")} 更新`;
+  } catch(e) { admin.error = true; }
+  admin.loading = false; renderAdmin();
+}
+async function deleteRow(key) {
+  const r = admin.data[dataKey()][key];
+  if (!confirm(`${r.y}年${r.c}組${r.n}番 の記録を消しますか？`)) return;
+  try {
+    const res = await fetch(adminPath() + "/" + key + ".json", { method: "DELETE" });
+    if (!res.ok) throw new Error(res.status);
+    delete admin.data[dataKey()][key];
+    renderAdmin();
+  } catch(e) { alert("消せませんでした。通信を確認してください。"); }
+}
+
+function selectSubject(node) {
+  current = node;
+  document.getElementById("topbar-title").textContent = current.tab;
+  document.getElementById("subject-title").textContent = current.title;
+  document.getElementById("subject-desc").textContent = current.desc;
+  document.getElementById("quiz-note").innerHTML = current.note
+    ? `<div class="menu-note quiz-note">${current.note}</div>` : "";
+  document.getElementById("record-title").textContent = "成長記録（" + current.tab + "）";
+  if (!states[current.id]) {
+    states[current.id] = { questions: [], answered: {}, wrongIds: new Set(), isAllMode: true };
+    restartAll(true);
+  } else {
+    renderQuiz();
+    updateProgress();
+    showResult(false);
+  }
+  renderRecord();
+}
+
+// 選択肢の順番を入れかえる（shuffleChoices の付いた問題セットだけ。本番で順番が変わる科目用）
+// 解説の「イは〜」などの記号も、入れかえた後の記号に直す
+function mixChoices(q) {
+  if (q.model || q.multi || !q.choices || q.choices.length < 3) return q;
+  const order = shuffle(q.choices.map((_, i) => i));
+  const L = q.labels || current.choiceLabels || ["A", "B", "C", "D", "E", "F"];
+  const map = {};
+  order.forEach((o, n) => { map[L[o]] = L[n]; });
+  const kana = c => /[ァ-ヶー]/.test(c || "");
+  const exp = q.exp ? q.exp.replace(/[アイウエオ①②③④⑤⑥]/g, (c, k, s) => (map[c] && !kana(s[k - 1]) && !kana(s[k + 1])) ? map[c] : c) : q.exp;
+  return { ...q, choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer), exp };
+}
+
+function init(qList) {
+  const s = st();
+  if (current.shuffleChoices) qList = qList.map(mixChoices);
+  qList.forEach(q => { delete multiPicked[q.id]; });  // やり直すときは前回選んだもの（複数選択）を消す
+  s.questions = qList;
+  s.answered = {};
+  renderQuiz();
+  updateProgress();
+}
+
+function hideResult() {
+  const ss = document.getElementById("save-status"); if (ss) { ss.textContent = ""; ss.className = "save-status"; }
+  document.getElementById("result-box").style.display = "none";
+  document.getElementById("wrong-list").style.display = "none";
+}
+
+function restartAll(noScroll) {
+  const s = st();
+  hideResult();
+  s.wrongIds = new Set();
+  s.isAllMode = true;
+  init(shuffle(current.questions));
+  if (!noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function restartWrong() {
+  const s = st();
+  if (s.wrongIds.size === 0) { alert("間違えた問題はありません！"); return; }
+  const wrongQs = current.questions.filter(q => s.wrongIds.has(q.id));
+  hideResult();
+  s.wrongIds = new Set();
+  s.isAllMode = false;
+  init(shuffle(wrongQs));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderQuiz() {
+  const s = st();
+  const container = document.getElementById("quiz");
+  container.innerHTML = "";
+  s.questions.forEach((q, idx) => {
+    const card = document.createElement("div");
+    card.className = "question-card";
+    card.id = "card-" + q.id;
+
+    let html = `<div class="q-number">問 ${idx + 1}<span class="q-cat">${q.cat}</span></div>`;
+    if (q.context) html += `<div class="q-context">${q.context}</div>`;
+    html += `<div class="q-text">${q.text}</div>`;
+    if (q.ja) html += `<div class="q-ja">${q.ja}</div>`;
+    if (q.accept) {
+      html += `<div class="q-input"><input type="text" id="in-${q.id}" placeholder="ここに答えを入力" autocomplete="off" autocapitalize="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter'&&!event.isComposing)checkText('${q.id}')">
+        <div class="q-input-btns"><button class="btn btn-primary" onclick="checkText('${q.id}')">答え合わせ</button>
+        <button class="btn btn-outline" onclick="giveUp('${q.id}')">わからない</button></div></div>`;
+    } else if (q.model) {
+      html += `<button class="btn btn-outline show-ans" id="sa-${q.id}" onclick="showModel('${q.id}')">答えを見る</button>`;
+      html += `<div class="q-model hidden" id="md-${q.id}"><b>模範解答：</b>${q.model}</div>`;
+    }
+    html += `<div class="choices${q.model ? " self hidden" : ""}" id="choices-${q.id}">`;
+    q.choices.forEach((c, ci) => {
+      html += `<button class="choice-btn" id="btn-${q.id}-${ci}"
+        onclick="${q.multi ? "toggleMulti" : "selectAnswer"}('${q.id}', ${ci})">
+        ${q.model ? "" : `<span class="choice-label">${qLabel(q, ci)}</span>`}<span>${c}</span></button>`;
+    });
+    html += `</div>`;
+    if (q.multi) html += `<div class="q-input-btns q-multi-btns"><button class="btn btn-primary" onclick="checkMulti('${q.id}')">答え合わせ</button></div>`;
+    html += `<div class="feedback" id="fb-${q.id}"></div>`;
+    card.innerHTML = html;
+    container.appendChild(card);
+    if (s.answered[q.id] !== undefined) markAnswer(q, s.answered[q.id]);
+    else if (q.multi && multiPicked[q.id]) multiPicked[q.id].forEach(ci => { const b = document.getElementById(`btn-${q.id}-${ci}`); if (b) b.classList.add("picked"); });
+  });
+}
+
+function qLabel(q, ci) { return q.labels ? q.labels[ci] : labelOf(ci); }
+// 「2つ選べ」「すべて選べ」：押して選び、答え合わせで全部そろえば正解
+const multiPicked = {};
+function toggleMulti(qid, ci) {
+  if (st().answered[qid] !== undefined) return;
+  const p = multiPicked[qid] = multiPicked[qid] || new Set();
+  p.has(ci) ? p.delete(ci) : p.add(ci);
+  document.getElementById(`btn-${qid}-${ci}`).classList.toggle("picked", p.has(ci));
+}
+function checkMulti(qid) {
+  const q = st().questions.find(x => x.id === qid);
+  const p = multiPicked[qid] || new Set();
+  if (!p.size) return;
+  const ok = p.size === q.multi.length && q.multi.every(i => p.has(i));
+  selectAnswer(qid, ok ? 0 : 1);
+}
+function labelOf(ci) {
+  return current.choiceLabels ? current.choiceLabels[ci] : String.fromCharCode(65 + ci);
+}
+
+// 正解の表示用テキスト（選択肢に記号が含まれていない科目は記号を付ける）
+// 記述の答え合わせ（空白・句読点は無視して比べる）
+// 余白・記号・全角半角・大文字小文字・伸ばし棒の種類のちがいは、すべて同じとみなす
+function normAns(s) {
+  return String(s).normalize("NFKC").toLowerCase()
+    .replace(/[\u200b-\u200f\u2060\ufeff\ufe00-\ufe0f]/g, "")
+    .replace(/[\-‐‑‒–—―−ｰ]/g, "ー")
+    .replace(/[\s　。．.、,，｡､「」『』（）()［］\[\]【】〔〕〈〉《》{}・･·•‧∙⋅◦/／\\:：;；!！?？'"‘’“”〜~＿_*＊]/g, "");
+}
+const typed = {};
+function checkText(qid) {
+  const inp = document.getElementById("in-" + qid);
+  const v = inp.value;
+  if (!normAns(v)) { inp.focus(); return; }
+  const q = st().questions.find(x => x.id === qid);
+  typed[qid] = v;
+  const ok = q.accept.some(a => normAns(a) === normAns(v));
+  selectAnswer(qid, ok ? 0 : 1);
+}
+function giveUp(qid) { typed[qid] = ""; selectAnswer(qid, 1); }
+
+function showModel(qid) {
+  document.getElementById("md-" + qid).classList.remove("hidden");
+  document.getElementById("choices-" + qid).classList.remove("hidden");
+  const b = document.getElementById("sa-" + qid); if (b) b.classList.add("hidden");
+}
+
+function answerText(q) {
+  if (q.model) return q.model.replace(/<[^>]+>/g, "");
+  if (q.multi) return q.multi.map(i => qLabel(q, i)).join("・");
+  if (q.labels && !q.choices[q.answer]) return q.labels[q.answer];
+  return (current.choiceLabels || q.labels ? qLabel(q, q.answer) + " " : "") + q.choices[q.answer].replace(/<[^>]+>/g, "");
+}
+
+function markAnswer(q, chosen) {
+  const correct = q.answer;
+  const card = document.getElementById("card-" + q.id);
+  const fb = document.getElementById("fb-" + q.id);
+  const isCorrect = (chosen === correct);
+  if (q.accept) {
+    const inp = document.getElementById("in-" + q.id);
+    if (inp) { if (typed[q.id] !== undefined) inp.value = typed[q.id]; inp.disabled = true; inp.classList.add(isCorrect ? "ok" : "ng"); }
+    card.querySelectorAll(".q-input-btns button").forEach(b => b.disabled = true);
+  } else if (q.model) showModel(q.id);
+
+  q.choices.forEach((_, ci) => {
+    const btn = document.getElementById(`btn-${q.id}-${ci}`);
+    btn.disabled = true;
+    if (q.multi) {
+      const p = multiPicked[q.id];
+      btn.classList.remove("picked");
+      if (q.multi.includes(ci)) btn.classList.add("correct");
+      else if (p && p.has(ci)) btn.classList.add("wrong");
+      return;
+    }
+    if (ci === correct) btn.classList.add("correct");
+    if (ci === chosen && !isCorrect) btn.classList.add("wrong");
+  });
+  if (q.multi) card.querySelectorAll(".q-multi-btns button").forEach(b => b.disabled = true);
+
+  if (isCorrect) {
+    card.classList.add("answered-correct");
+    fb.className = "feedback correct";
+    fb.textContent = q.accept ? "✓ 正解！（模範解答：" + answerText(q) + "）" : q.model ? "✓ できた！" : "✓ 正解！";
+  } else {
+    card.classList.add("answered-wrong");
+    fb.className = "feedback wrong";
+    fb.textContent = q.accept ? "✗ 不正解。正解は「" + answerText(q) + "」" : q.model ? "✗ もう一度確認しよう。模範解答は「" + answerText(q) + "」" : "✗ 不正解。正解は「" + answerText(q) + "」";
+  }
+  if (q.exp) {
+    const ex = document.createElement("div");
+    ex.className = "q-exp";
+    ex.textContent = "💡 " + q.exp;
+    fb.appendChild(ex);
+  }
+  return isCorrect;
+}
+
+function selectAnswer(qid, chosen) {
+  const s = st();
+  if (s.answered[qid] !== undefined) return;
+  const q = s.questions.find(x => x.id === qid);
+  s.answered[qid] = chosen;
+  if (!markAnswer(q, chosen)) s.wrongIds.add(qid);
+
+  updateProgress();
+  if (Object.keys(s.answered).length === s.questions.length) showResult(true);
+}
+
+function updateProgress() {
+  const s = st();
+  const done = Object.keys(s.answered).length;
+  const total = s.questions.length;
+  document.getElementById("prog-text").textContent = done + " / " + total;
+  document.getElementById("prog-bar").style.width = (total ? done / total * 100 : 0) + "%";
+  let cheer = "がんばって！";
+  if (done === total && total > 0) cheer = "全問解答完了！";
+  else if (done / total >= 0.8) cheer = "もう少し！";
+  else if (done / total >= 0.5) cheer = "折り返し！";
+  else if (done / total >= 0.2) cheer = "いい調子！";
+  document.getElementById("cheer-text").textContent = cheer;
+}
+
+// justFinished: 今まさに全問解き終えたとき true（記録保存とスクロール）
+function showResult(justFinished) {
+  const s = st();
+  hideResult();
+  if (s.questions.length === 0 || Object.keys(s.answered).length < s.questions.length) return;
+  const correctCount = s.questions.filter(q => s.answered[q.id] === q.answer).length;
+  const total = s.questions.length;
+  const pct = Math.round(correctCount / total * 100);
+
+  const rb = document.getElementById("result-box");
+  rb.style.display = "block";
+  document.getElementById("score-big").textContent = correctCount + "／" + total;
+  document.getElementById("score-sub").textContent = "正答率 " + pct + "%";
+
+  if (s.wrongIds.size > 0) {
+    const wl = document.getElementById("wrong-list");
+    const wi = document.getElementById("wrong-items");
+    wi.innerHTML = "";
+    s.wrongIds.forEach(id => {
+      const q = current.questions.find(x => x.id === id);
+      if (!q) return;
+      const div = document.createElement("div");
+      div.className = "wrong-item";
+      div.innerHTML = `<div class="wi-q">${q.text}</div><div class="wi-a">正解：${answerText(q)}</div>`;
+      wi.appendChild(div);
+    });
+    wl.style.display = "block";
+  }
+
+  if (!justFinished) return;
+  // 結果は最後の問題のすぐ下に出るので、最後の問題が見える位置のまま結果まで見せる
+  setTimeout(() => rb.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+  document.getElementById("save-status").textContent = "";
+  if (s.isAllMode) { saveRecord(correctCount, total, pct); submitResult(correctCount, total, pct); }
+  else { document.getElementById("save-status").className = "save-status"; document.getElementById("save-status").textContent = "※間違えた問題だけの解き直しは送信されません"; }
+}
+
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(current.recordKey) || "[]"); } catch(e) { return []; }
+}
+
+function saveRecord(correct, total, pct) {
+  const records = loadRecords();
+  records.push({ date: new Date().toLocaleDateString("ja-JP"), correct, total, pct });
+  try { localStorage.setItem(current.recordKey, JSON.stringify(records)); } catch(e) {}
+  renderRecord();
+}
+
+function renderRecord() {
+  const records = loadRecords();
+  const tbody = document.getElementById("record-body");
+  tbody.innerHTML = "";
+  records.forEach((r, i) => {
+    const prev = i > 0 ? records[i - 1] : null;
+    const diff = prev ? (r.pct - prev.pct) : null;
+    const diffStr = diff === null ? "—" : diff > 0 ? "▲" + diff + "%" : diff < 0 ? "▼" + Math.abs(diff) + "%" : "±0%";
+    const diffColor = diff > 0 ? "color:var(--correct)" : diff < 0 ? "color:var(--wrong)" : "";
+    tbody.innerHTML += `<tr>
+      <td>${i + 1}</td><td>${r.date}</td>
+      <td>${r.correct}／${r.total}</td><td>${r.pct}%</td>
+      <td style="${diffColor}">${diffStr}</td></tr>`;
+  });
+}
+
+function clearRecord() {
+  if (!confirm("「" + current.tab + "」の記録をリセットしますか？")) return;
+  try { localStorage.removeItem(current.recordKey); } catch(e) {}
+  renderRecord();
+}
+
+window.addEventListener("hashchange", route);
+window.addEventListener("popstate", route);
+window.onload = route;
+</script>
+</body>
+</html>
