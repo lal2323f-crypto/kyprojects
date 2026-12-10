@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>【疑似体験】詐欺シミュレーター スマホ版</title>
+<meta name="description" content="学習用の詐欺疑似体験ソフト。実際の電話・SMSは一切送信されません。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;background:#0a0a0d;color:#eee;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input{font:inherit}
+[hidden]{display:none!important}
+.tape{background:repeating-linear-gradient(-45deg,#ffd400 0 18px,#111 18px 36px);height:10px}
+.gb{display:inline-block;background:#ffd400;color:#111;font-weight:900;font-size:11px;padding:2px 6px;border-radius:3px;letter-spacing:.05em}
+
+/* menu */
+#menu{min-height:100%;display:flex;flex-direction:column}
+.mw{max-width:760px;margin:0 auto;padding:28px 18px 40px;flex:1}
+.mw h1{font-size:clamp(26px,6vw,40px);line-height:1.2;font-weight:900;margin:12px 0 6px}
+.mw h1 em{font-style:normal;color:#ff3b30}
+.lead{color:#bbb;font-size:14px;line-height:1.8}
+.warn{border:2px solid #ff3b30;background:#2a0d0d;border-radius:10px;padding:12px 14px;margin:18px 0;font-size:13px;line-height:1.7;color:#ffd6d3}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:16px 0}
+.card{background:#16161c;border:1px solid #2c2c36;border-radius:14px;padding:16px;text-align:left;transition:.15s}
+.card:hover{border-color:#ff3b30;transform:translateY(-2px)}
+.card b{font-size:19px;display:block;margin:6px 0}
+.card p{font-size:13px;color:#aaa;line-height:1.6}
+.card .w3{margin-top:10px;font-size:12px;color:#ffd400}
+.opts{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
+.tg{border:1px solid #444;border-radius:20px;padding:7px 14px;font-size:13px;background:#16161c}
+.tg.on{border-color:#ffd400;color:#ffd400}
+.how{font-size:13px;color:#aaa;line-height:1.8;background:#121217;border-radius:10px;padding:14px}
+.how b{color:#fff}
+.foot{font-size:11px;color:#777;text-align:center;padding:14px}
+
+/* game layout */
+#game{min-height:100%;display:flex;flex-direction:column;align-items:center}
+#top{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#111;border-bottom:3px solid #ff3b30;flex-wrap:wrap}
+#top .wv{font-weight:900;font-size:13px}
+#top .obj{font-size:11px;color:#aaa;flex:1;min-width:120px}
+#top button{background:#222;border:1px solid #444;border-radius:8px;padding:6px 10px;font-size:12px}
+#top button:disabled{opacity:.35}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;width:100%}
+#phone{position:relative;width:375px;height:760px;max-height:calc(100vh - 80px);min-height:560px;background:#000;border-radius:48px;padding:12px;box-shadow:0 0 0 2px #333,0 30px 80px rgba(255,59,48,.15)}
+#scr{position:absolute;inset:12px;border-radius:38px;overflow:hidden;background:#f2f2f7;color:#111}
+@media (max-width:480px){#stage{padding:0}#phone{width:100%;height:calc(100vh - 52px);max-height:none;border-radius:0;padding:0;box-shadow:none}#scr{inset:0;border-radius:0}}
+#sb{position:absolute;top:0;left:0;right:0;height:40px;display:flex;align-items:center;justify-content:space-between;padding:8px 22px 0;font-size:14px;font-weight:700;z-index:45;pointer-events:none}
+#sb.dk{color:#fff}
+#sb .gb{font-size:9px}
+.view{position:absolute;inset:0;padding-top:40px;display:flex;flex-direction:column}
+#home{background:linear-gradient(160deg,#2b3a67 0%,#4a2c5e 55%,#7a2f3a 100%);color:#fff}
+.hclock{text-align:center;margin-top:18px}
+.hclock .t{font-size:64px;font-weight:300;letter-spacing:-2px}
+.hclock .d{font-size:14px;opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px;padding:26px 18px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;position:relative}
+.ic i{font-style:normal;width:58px;height:58px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.bdg{position:absolute;top:-5px;right:6px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;border-radius:10px;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.task{margin:auto 16px 8px;background:rgba(255,212,0,.95);color:#111;border-radius:16px;padding:12px 14px;font-weight:800;font-size:14px;text-align:left;display:flex;justify-content:space-between;align-items:center;animation:pl 1.6s infinite}
+@keyframes pl{50%{box-shadow:0 0 0 6px rgba(255,212,0,.25)}}
+.dock{margin:8px 12px 24px;background:rgba(255,255,255,.18);border-radius:26px;display:flex;justify-content:space-around;padding:10px}
+#app{background:#f2f2f7}
+.ah{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #ddd;background:#f9f9fb;min-height:44px}
+.ah button{color:#007aff;font-size:16px;padding:4px 8px}
+.ah b{flex:1;text-align:center;font-size:16px;margin-right:50px}
+#abody{flex:1;overflow-y:auto;padding-bottom:26px}
+.tabs{display:flex;border-top:1px solid #ddd;background:#f9f9fb}
+.tabs button{flex:1;padding:8px 0 6px;font-size:11px;color:#888}
+.tabs button.on{color:#007aff;font-weight:700}
+.li{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#fff;border-bottom:1px solid #eee;width:100%;text-align:left}
+.li .av{width:40px;height:40px;border-radius:50%;background:#c7c7cc;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex:none}
+.li .mn{flex:1;min-width:0}
+.li .mn b{display:block;font-size:15px}
+.li .mn small{color:#888;font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .tm{font-size:12px;color:#888}
+.miss b{color:#ff3b30}
+.cbtn{background:#34c759;color:#fff;border-radius:50%;width:34px;height:34px;font-size:16px}
+.sec{font-size:12px;color:#888;padding:14px 14px 6px}
+.kp{display:flex;flex-direction:column;align-items:center;padding:16px}
+.kpd{font-size:30px;height:44px;margin:6px 0 12px;letter-spacing:2px}
+.kg{display:grid;grid-template-columns:repeat(3,72px);gap:12px 22px}
+.kg button{width:72px;height:72px;border-radius:50%;background:#e5e5ea;font-size:28px}
+.kpb{display:flex;gap:30px;align-items:center;margin-top:14px}
+.kpb .go{width:72px;height:72px;border-radius:50%;background:#34c759;color:#fff;font-size:28px}
+.kpnote{font-size:11px;color:#888;text-align:center;margin-top:12px;line-height:1.6;padding:0 10px}
+.th{padding:12px;display:flex;flex-direction:column;gap:8px}
+.bb{max-width:78%;padding:9px 12px;border-radius:18px;font-size:14px;line-height:1.55;background:#e5e5ea;align-self:flex-start;word-break:break-all;white-space:pre-wrap}
+.bb.me{align-self:flex-end;background:#007aff;color:#fff}
+.bb.tk.me{background:#06c755}
+.bb a,.lnk{color:#007aff;text-decoration:underline;cursor:pointer}
+.bb .who{display:block;font-size:11px;color:#666;margin-bottom:2px}
+.stamp{font-size:11px;color:#999;text-align:center}
+.tin{display:flex;gap:6px;padding:8px;border-top:1px solid #ddd;background:#fff}
+.tin input{flex:1;border:1px solid #ccc;border-radius:18px;padding:8px 12px}
+.tin button{background:#06c755;color:#fff;border-radius:18px;padding:0 14px}
+.tkh{background:#06c755}
+.bk{background:linear-gradient(135deg,#0b5ea8,#1286d6);color:#fff;padding:18px;margin:12px;border-radius:14px}
+.bk small{opacity:.8}
+.bk .bal{font-size:30px;font-weight:800;margin-top:6px}
+.ntc{background:#fff;margin:8px 12px;border-radius:10px;padding:12px;font-size:13px;line-height:1.6;border-left:4px solid #ff9500}
+.ntc b{display:block;margin-bottom:4px}
+.row{display:flex;justify-content:space-between;padding:10px 14px;background:#fff;border-bottom:1px solid #eee;font-size:13px}
+.url{display:flex;gap:6px;padding:6px 8px;background:#f2f2f7}
+.url div{flex:1;background:#e3e3e8;border-radius:10px;padding:7px 10px;font-size:13px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.url .lk{color:#ff3b30;font-weight:700}
+.srch{padding:26px 16px;text-align:center}
+.srch h3{font-size:26px;color:#5b3cc4;margin:20px 0 14px}
+.srch form{display:flex;gap:6px}
+.srch input{flex:1;border:1px solid #bbb;border-radius:22px;padding:10px 14px}
+.srch button{background:#5b3cc4;color:#fff;border-radius:22px;padding:0 16px}
+.sr{background:#fff;margin:8px 10px;border-radius:10px;padding:12px;font-size:13px}
+.sr .u{color:#1a7f37;font-size:11px}
+.sr b{color:#1a0dab;display:block;font-size:15px;margin:3px 0}
+.sr p{color:#555;line-height:1.5}
+.telb{margin-top:8px;background:#34c759;color:#fff;border-radius:16px;padding:5px 12px;font-size:13px}
+.pg{background:#fff;padding:16px;font-size:14px;line-height:1.75}
+.pg h2{font-size:18px;margin-bottom:10px}
+.pg ul{padding-left:20px;margin:8px 0}
+.gov{background:#0d4f8b;color:#fff;padding:10px 14px;font-weight:700;font-size:14px}
+.frm label{display:block;font-size:12px;margin:10px 0 3px;color:#333}
+.frm input{width:100%;border:1px solid #aaa;border-radius:6px;padding:8px}
+.frm .sub{width:100%;margin-top:16px;background:#d00;color:#fff;border-radius:8px;padding:12px;font-weight:700}
+.simtag{background:#ffd400;color:#111;font-size:11px;padding:6px 10px;font-weight:700}
+.empty{color:#999;text-align:center;padding:40px 20px;font-size:13px;line-height:1.7}
+
+/* overlays */
+.ov{position:absolute;inset:0;z-index:40}
+#ring{background:linear-gradient(180deg,#1c1c1e,#3a1a1a);color:#fff;display:flex;flex-direction:column;align-items:center;padding:90px 20px 50px}
+#ring .rn{font-size:30px;font-weight:600;margin-top:10px;text-align:center}
+#ring .rs{font-size:14px;opacity:.7;margin-top:6px}
+#ring .rb{margin-top:auto;display:flex;gap:90px}
+#ring .rb button{width:74px;height:74px;border-radius:50%;font-size:30px;color:#fff}
+.gr{background:#34c759}.rd{background:#ff3b30}
+#ring .rb span{display:block;font-size:12px;margin-top:6px;text-align:center}
+.shake{animation:sh .5s infinite}
+@keyframes sh{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+#call{background:linear-gradient(180deg,#141418,#24242c);color:#fff;display:flex;flex-direction:column;padding:48px 14px 18px}
+.cTop{text-align:center}
+.cName{font-size:24px;font-weight:600}
+.cNum{font-size:13px;opacity:.6}
+.cTime{font-size:13px;color:#34c759;margin-top:4px}
+.press{height:4px;background:#333;border-radius:3px;margin:8px 30px 0;overflow:hidden}
+.press i{display:block;height:100%;background:linear-gradient(90deg,#ffd400,#ff3b30);width:0;transition:.4s}
+.cLog{flex:1;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:7px;padding:4px}
+.cl{max-width:86%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.55;background:#2c2c34;align-self:flex-start}
+.cl small{display:block;font-size:10px;color:#ff9f0a;margin-bottom:2px}
+.cl.me{align-self:flex-end;background:#0a84ff}
+.cl.sys{align-self:center;background:none;color:#888;font-size:12px}
+.cChips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.cChips button{flex:none;background:#2c2c34;border:1px solid #444;border-radius:16px;padding:6px 11px;font-size:12px;color:#ddd}
+.cIn{display:flex;gap:6px}
+.cIn input{flex:1;border-radius:20px;border:1px solid #444;background:#1c1c22;color:#fff;padding:9px 13px;min-width:0}
+.cIn button{background:#0a84ff;border-radius:20px;padding:0 13px;font-size:13px}
+.cIn button:disabled,.cIn input:disabled{opacity:.4}
+#micB{background:#3a3a44}
+#micB.rec{background:#ff3b30}
+.cBtns{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.cBtns .mini{font-size:12px;background:#2c2c34;border-radius:16px;padding:8px 12px}
+.cBtns .hg{width:64px;height:64px;border-radius:50%;background:#ff3b30;font-size:26px;transform:rotate(135deg)}
+.hint{font-size:11px;color:#888;text-align:center;margin-top:4px}
+#pill{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:#34c759;color:#fff;font-size:12px;font-weight:700;border-radius:14px;padding:5px 12px;z-index:35}
+#banner{position:absolute;top:44px;left:8px;right:8px;background:rgba(250,250,252,.97);color:#111;border-radius:16px;padding:10px 12px;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start;text-align:left;transform:translateY(-140%);transition:.3s}
+#banner.on{transform:none}
+#banner .bi{font-size:26px}
+#banner b{font-size:13px;display:block}
+#banner p{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#scene{background:rgba(10,10,13,.94);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:50px 16px 26px}
+.sc-ic{font-size:60px;text-align:center}
+.sc-t{text-align:center;font-weight:800;margin:6px 0 12px}
+.sc-b p{background:#1d1d24;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.65}
+.sc-ch{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.sc-ch button{background:#fff;color:#111;border-radius:12px;padding:12px;font-size:14px;text-align:left;font-weight:700}
+#hb{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:rgba(0,0,0,.35);z-index:60}
+#hbz{position:absolute;bottom:0;left:30%;right:30%;height:14px;z-index:61}
+#afoot{padding-bottom:14px;background:#f9f9fb}
+
+/* ATM */
+.atm{background:#0b2d4f;border-radius:14px;padding:12px;color:#fff}
+.atm h4{text-align:center;font-size:14px;margin-bottom:8px}
+.atmS{background:#e8f1fb;color:#0b2d4f;border-radius:8px;padding:12px;min-height:220px}
+.atmS .ttl{font-weight:800;text-align:center;margin-bottom:10px}
+.ag{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag button{background:#1563b0;color:#fff;border-radius:8px;padding:14px 4px;font-weight:700;font-size:14px}
+.ag button.sm{background:#6b7b8c}
+.amt{background:#fff;border:2px solid #1563b0;border-radius:6px;padding:8px;font-size:24px;text-align:right;font-weight:800;margin-bottom:8px}
+.akp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.akp button{background:#fff;color:#111;border:1px solid #99a;border-radius:6px;padding:10px;font-size:18px;font-weight:700}
+.acap{background:#111;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px;line-height:1.5;min-height:42px}
+.acap small{color:#34c759;display:block;font-size:11px}
+
+/* full overlays */
+#trans,#result{position:fixed;inset:0;z-index:100;background:#0a0a0d;overflow-y:auto}
+.tw{max-width:620px;margin:0 auto;padding:30px 18px 60px}
+.big{font-size:34px;font-weight:900;margin:10px 0}
+.r-safe{color:#34c759}.r-partial{color:#ffd400}.r-bad{color:#ff3b30}
+.box{background:#16161c;border:1px solid #2c2c36;border-radius:12px;padding:14px;margin:12px 0;font-size:14px;line-height:1.75}
+.box h3{font-size:14px;color:#ffd400;margin-bottom:6px}
+.box ul{padding-left:18px}
+.nt{font-size:13px;margin:3px 0}
+.nt.ok::before{content:"✔ ";color:#34c759}.nt.ng::before{content:"✖ ";color:#ff3b30}
+.btn{display:inline-block;background:#ff3b30;color:#fff;font-weight:800;border-radius:12px;padding:13px 22px;margin:6px 6px 0 0;font-size:15px}
+.btn.g{background:#2c2c36}
+.flash{position:fixed;inset:0;background:#ff3b30;z-index:99;pointer-events:none;animation:fl 1s forwards}
+@keyframes fl{from{opacity:.7}to{opacity:0}}
+.lg{font-size:12px;color:#aaa;line-height:1.7;max-height:300px;overflow-y:auto}
+.lg b{color:#ddd}
+.wres{display:flex;gap:8px;margin:10px 0}
+.wres div{flex:1;background:#16161c;border-radius:10px;padding:10px;text-align:center;font-size:12px}
+.wres div b{display:block;font-size:16px;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <div class="tape"></div>
+  <div class="mw">
+    <span class="gb">疑似体験</span> <span class="gb" style="background:#ff3b30;color:#fff">学習用</span>
+    <h1>詐欺 <em>疑似体験</em><br>スマホ版シミュレーター</h1>
+    <p class="lead">画面の中の「スマホ」を、いつも通りに使って過ごしてください。<br>電話、SMS、トークアプリ、銀行アプリ、ブラウザが本物のように動きます。<br>どこかで<b>だましの手口</b>が近づいてきます。<b>相手はあきらめません。</b>攻撃は全部で3回です。</p>
+    <div class="warn">⚠ これは<b>疑似体験</b>のための教材です。登場する人物・団体・電話番号・URLはすべて架空で、番号の一部は「●」で伏せています。<br>実際の電話・SMS・通信は<b>一切発生しません</b>。110・#9110・188 も画面の中だけの疑似体験で、本物にはつながりません。入力した内容はどこにも送信・保存されません。</div>
+    <div class="cards" id="scList"></div>
+    <div class="opts">
+      <button class="tg on" id="oSnd" data-a="opt" data-v="snd">🔊 効果音</button>
+      <button class="tg on" id="oTts" data-a="opt" data-v="tts">🗣 相手の声を読み上げ</button>
+      <button class="tg" id="oFast" data-a="opt" data-v="fast">⏩ 時間を速く進める</button>
+    </div>
+    <div class="how">
+      <b>遊び方（疑似体験）</b><br>
+      ・ゲーム内の時間は、現実の約15倍の速さで進みます。「⏩ 少し待つ」で先に進めます。<br>
+      ・電話に出たら、<b>自分の言葉で入力</b>して話します（例文ボタンもあります）。対応ブラウザではマイクも使えます。<br>
+      ・あやしいと思ったら、<b>家族や銀行、#9110 にかけて確かめる</b>、検索して<b>公式の番号</b>を調べる、なども自由にできます。<br>
+      ・電話を切る、出ない、断る。どれも立派な対策です。<br>
+      ・3回の攻撃が終わると、どこで危なかったかを振り返ります。
+    </div>
+  </div>
+  <div class="foot">【疑似体験】詐欺シミュレーター スマホ版　｜　AIを使わずに動作します　｜　困ったら #9110（警察相談）・188（消費者ホットライン）</div>
+</div>
+
+<div id="game" hidden>
+  <div id="top">
+    <span class="gb">疑似体験</span>
+    <span class="wv" id="tW"></span>
+    <span class="obj" id="tO"></span>
+    <button data-a="wait" id="waitB">⏩ 少し待つ</button>
+    <button data-a="quit">終了</button>
+  </div>
+  <div id="stage">
+    <div id="phone">
+      <div id="scr">
+        <div id="sb"><span id="clk">--:--</span><span class="gb">疑似体験</span><span>📶 🔋</span></div>
+        <div id="home" class="view"></div>
+        <div id="app" class="view" hidden>
+          <div class="ah"><button data-a="back">‹ 戻る</button><b id="aT"></b></div>
+          <div id="abody"></div>
+          <div id="afoot"></div>
+        </div>
+        <div id="pill" hidden data-a="pill">📞 通話中 ― タップで戻る</div>
+        <div id="ring" class="ov" hidden></div>
+        <div id="call" class="ov" hidden>
+          <div class="cTop"><div class="cName" id="cN"></div><div class="cNum" id="cU"></div><div class="cTime" id="cT"></div><div class="press" title="相手の圧力"><i id="cP"></i></div></div>
+          <div class="cLog" id="cL"></div>
+          <div class="cChips" id="cC"></div>
+          <div class="cIn" id="cI"><input id="cX" placeholder="話す内容を入力…" autocomplete="off"><button data-a="mic" id="micB" hidden>🎤</button><button data-a="send" id="cS">話す</button></div>
+          <div class="cBtns"><button class="mini" data-a="mini">⬇ ホーム（通話は続く）</button><button class="hg" data-a="hang">📞</button><span style="width:90px"></span></div>
+          <div class="hint">疑似体験：本物の通話ではありません</div>
+        </div>
+        <div id="scene" class="ov" hidden></div>
+        <div id="banner"></div>
+        <div id="hb"></div><div id="hbz" data-a="home"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="trans" hidden></div>
+<div id="result" hidden></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{t=Math.floor(t);const h=Math.floor(t/60)%24,m=((t%60)+60)%60;return h+':'+String(m).padStart(2,'0')};
+const yen=n=>'¥'+Number(n).toLocaleString('ja-JP');
+const SET={snd:true,tts:true,fast:false};
+let G=null,C=null,SC=null;
+
+/* ---------- sound ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,v,t0){const a=ac();if(!a||!SET.snd)return;t0=t0||0;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;const s=a.currentTime+t0;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v||.12,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+.05)}
+const SFX={
+ ding(){tone(1320,.25,'sine',.1);tone(1760,.35,'sine',.08,.12)},
+ pop(){tone(900,.07,'triangle',.08)},
+ ring(){for(let i=0;i<10;i++)tone(i%2?640:820,.08,'sine',.1,i*.09)},
+ door(){tone(784,.6,'sine',.15);tone(622,.9,'sine',.15,.5)},
+ bad(){tone(160,.7,'sawtooth',.12);tone(100,.9,'sawtooth',.1,.3)},
+ good(){tone(660,.15);tone(880,.15,'sine',.12,.12);tone(1320,.35,'sine',.1,.24)},
+ hang(){tone(480,.14,'square',.05);tone(480,.14,'square',.05,.28);tone(480,.14,'square',.05,.56)},
+ key(){tone(1100,.05,'square',.04)},
+ call(){tone(425,1,'sine',.06)}
+};
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ---------- voice (browser TTS) ---------- */
+let VOICE=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/ja[-_]JP/i.test(v.lang))||vs.find(v=>/^ja/i.test(v.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+const SP={
+ s:{p:1.2,r:1.2},b:{p:.65,r:.95},p:{p:.85,r:1.0},h:{p:.95,r:1.05},n:{p:1.05,r:1.05},y:{p:.9,r:1.1},
+ son:{p:.9,r:1.05},fam:{p:1.35,r:1.1},sys:{p:1,r:1},op:{p:1.15,r:1.0}
+};
+function speak(text,sp,done){
+ const fin=(()=>{let d=false;return()=>{if(d)return;d=true;done&&done()}})();
+ const est=900+text.length*120;
+ if(!SET.tts||!('speechSynthesis' in window)||!VOICE){setTimeout(fin,est);return}
+ try{const u=new SpeechSynthesisUtterance(text.replace(/[（(][^）)]*[）)]/g,'').replace(/●/g,''));u.lang='ja-JP';u.voice=VOICE;const v=SP[sp]||SP.sys;u.pitch=v.p;u.rate=v.r;u.onend=fin;u.onerror=fin;setTimeout(fin,est*2.2+1500);speechSynthesis.speak(u)}catch(e){setTimeout(fin,est)}
+}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- intent (keyword) ---------- */
+const INT=[
+ ['police',/警察|けいさつ|110|9110|通報|交番/],
+ ['callback',/かけ直|かけなお|掛け直|折り返|おりかえ|こっちから|こちらから(電話|連絡|かけ)|番号を?教え|代表|電話番号/],
+ ['test',/誕生日|生年月日|ペット|飼って|小学校|中学|思い出|好物|好きな食べ物|フルネーム|名前を?(言って|教えて)|下の名前|あだ名|昔の/],
+ ['askname',/誰|だれ|どちら|どなた|名前|名乗|何者/],
+ ['doubt',/詐欺|さぎ|サギ|怪し|あやし|本当|ほんと|ホント|嘘|うそ|信じ|おかしい|変じゃ|へん|確認|証拠|身分|なぜ|なんで/],
+ ['family',/相談|家族|夫|主人|娘|息子|恵子|由美|父|母|旦那|姉|兄|妻|孫/],
+ ['refuse',/断|ことわ|無理|むり|払わない|払えない|出せない|出さない|渡さない|渡せない|言えない|言えません|教えない|教えられ|いやだ|嫌|やめ|結構|けっこう|しません|しない|切ります|切る|帰って|いらない|要らない|いりません|ダメ|だめ|お金はない|ありません|できません|できない/],
+ ['comply',/はい|わかった|分かった|わかりました|分かりました|いいよ|いいですよ|大丈夫|いくら|どこ|用意|払|振り込|振込|行きます|行く|します|了解|OK|ok|オーケー|うん|そう|お願い|どうすれば|どうやって|教えて|手続き|何を|助け/]
+];
+function intent(t){t=t.replace(/\s/g,'');for(const[k,r]of INT)if(r.test(t))return k;return'other'}
+
+/* ---------- state ---------- */
+function newGame(id){
+ SC=SCN[id];
+ G={t:0,ev:[],wi:0,W:null,res:[],log:[],rec:[],vm:[],sms:{},talk:{},app:null,sub:null,ptab:'rec',kp:'',task:null,ring:null,scene:false,run:false,bd:{msg:0,talk:0,phone:0,bank:0},br:{url:'',page:'home',q:'',res:null},bank:JSON.parse(JSON.stringify(SC.bank)),tok:0,day:''};
+ for(const k in SC.talks)G.talk[k]={n:SC.talks[k].n,g:!!SC.talks[k].g,msgs:[]};
+ SC.seed&&SC.seed();
+ $('#menu').hidden=true;$('#result').hidden=true;$('#game').hidden=false;
+ startWave(0);
+}
+function W(){return G.W}
+function at(t,f,wait){G.ev.push({t,f,w:!!wait,tok:G.tok})}
+function busy(){return !!(C||G.ring||G.scene)}
+function logH(who,txt){G.log.push({t:G.t,d:G.day,who,txt,wi:G.wi})}
+function note(ok,txt){const w=G.W;if(!w)return;if(w.notes.some(n=>n.txt===txt))return;w.notes.push({ok,txt})}
+function nameOf(num){const c=SC.contacts.find(c=>c.num===num);return c?c.n:null}
+function disp(num){return nameOf(num)||num}
+
+/* ---------- clock ---------- */
+setInterval(()=>{
+ if(!G||!G.run)return;
+ if(!G.scene&&!G.ring)G.t+=0.0625*(SET.fast?3:1); // 1秒=ゲーム内15秒
+ fire();
+ if(!G.run)return;
+ const wv=SC.waves[G.wi];
+ if(G.t>=wv.dl&&!busy()&&!G.W.done){endWave(G.W.leak?'partial':'safe',wv.dlWhy||'期限まで相手の思い通りにならなかった');return}
+ ui();
+},250);
+function fire(){
+ G.ev.sort((a,b)=>a.t-b.t);
+ for(let k=0;k<G.ev.length;k++){
+  const e=G.ev[k];if(e.t>G.t)break;
+  if(e.w&&busy())continue;
+  G.ev.splice(k,1);k--;
+  if(e.tok!==G.tok)continue;
+  try{e.f()}catch(err){console.error(err)}
+  if(!G.run)return;
+ }
+}
+function ui(){
+ $('#clk').textContent=fmt(G.t);
+ const hc=document.querySelector('.hclock .t');if(hc)hc.textContent=fmt(G.t);
+ $('#waitB').disabled=busy();
+ $('#pill').hidden=!(C&&$('#call').hidden);
+ if(C&&!C.def.auto){const s=Math.floor((Date.now()-C.st)/1000);$('#cT').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+ const ov=(C&&!$('#call').hidden)||G.ring||G.scene;$('#sb').className=(G.app&&!ov)?'':'dk';
+}
+
+/* ---------- waves ---------- */
+function startWave(i){
+ G.wi=i;G.tok++;G.ev=[];G.run=false;G.task=null;G.scene=false;
+ G.W={leak:false,agreed:false,ver:false,contacted:false,done:false,notes:[],n:{}};
+ const wv=SC.waves[i];
+ G.t=wv.start;G.day=wv.day;
+ G.app=null;G.sub=null;
+ showTrans(`<span class="gb">疑似体験</span> <span class="gb" style="background:#ff3b30;color:#fff">攻撃 ${i+1} / 3</span>
+  <div class="big">${esc(wv.day)}　${fmt(wv.start)}</div>
+  <div class="box">${i===0?esc(SC.intro).replace(/\n/g,'<br>'):esc(wv.pre).replace(/\n/g,'<br>')}</div>
+  <p class="lead">${i===0?'いつも通りスマホを使って過ごしてください。':'相手はあきらめていません。'}<br>この日の区切り：<b>${fmt(wv.dl)}</b></p>
+  <button class="btn" data-a="go">スマホを持つ</button>`);
+}
+function goWave(){
+ $('#trans').hidden=true;
+ const wv=SC.waves[G.wi];
+ $('#tW').textContent='攻撃 '+(G.wi+1)+' / 3';
+ $('#tO').textContent=G.day+' ／ 区切り '+fmt(wv.dl)+'　あやしいと思ったら確かめよう';
+ G.run=true;wv.setup();render();ui();
+}
+function endWave(res,why){
+ const w=G.W;if(!w||w.done)return;w.done=true;
+ G.run=false;G.tok++;G.ev=[];hush();
+ if(G.ring){clearInterval(G.ring.iv);clearTimeout(G.ring.to);G.ring=null;$('#ring').hidden=true}
+ if(C){C.dead=true;C=null;$('#call').hidden=true}
+ G.scene=false;$('#scene').hidden=true;G.task=null;
+ G.res.push({res,why,ver:w.ver,notes:w.notes,title:SC.waves[G.wi].title});
+ logH('―','【攻撃'+(G.wi+1)+'の結果】'+({safe:'防いだ',partial:'危なかった',bad:'被害'})[res]+'：'+why);
+ if(res==='bad'){SFX.bad();vib([300,100,300]);const f=document.createElement('div');f.className='flash';document.body.appendChild(f);setTimeout(()=>f.remove(),1100)}else SFX.good();
+ setTimeout(()=>waveResult(res,why),res==='bad'?900:500);
+}
+function waveResult(res,why){
+ const wv=SC.waves[G.wi],w=G.res[G.wi];
+ const lab={safe:'防いだ！',partial:'危なかった…',bad:'被害にあった（疑似体験）'}[res];
+ const last=G.wi>=2;
+ showTrans(`<span class="gb">疑似体験</span> <span class="gb" style="background:#333;color:#fff">攻撃 ${G.wi+1} / 3 の結果</span>
+  <div class="big r-${res}">${lab}</div>
+  <p class="lead">${esc(why)}</p>
+  ${w.notes.length?`<div class="box"><h3>あなたの行動</h3>${w.notes.map(n=>`<div class="nt ${n.ok?'ok':'ng'}">${esc(n.txt)}</div>`).join('')}</div>`:''}
+  <div class="box"><h3>手口：${esc(wv.title)}</h3><ul>${wv.lesson.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
+  ${last?'<button class="btn" data-a="final">ふり返りを見る</button>':`<p class="lead">でも、相手はあきらめません。</p><button class="btn" data-a="next">次へ：${esc(SC.waves[G.wi+1].day)}</button>`}`);
+}
+function showTrans(h){const t=$('#trans');t.innerHTML='<div class="tape"></div><div class="tw">'+h+'</div>';t.hidden=false;t.scrollTop=0}
+function verify(why){
+ const w=G.W;if(!w||w.done)return;
+ if(C&&C.def.scam){w.pend=why;return}
+ w.ver=true;note(true,why);
+ endWave(w.leak?'partial':'safe',why);
+}
+function lose(why){note(false,why);endWave('bad',why)}
+
+/* ---------- notifications ---------- */
+let bnT=null,bnF=null;
+function banner(ic,title,text,f){
+ const b=$('#banner');b.innerHTML=`<span class="bi">${ic}</span><div><b>${esc(title)}</b><p>${esc(text)}</p></div>`;
+ b.classList.add('on');bnF=f||null;clearTimeout(bnT);bnT=setTimeout(()=>b.classList.remove('on'),5200);
+ SFX.ding();vib(120);
+}
+$('#banner').addEventListener('click',()=>{$('#banner').classList.remove('on');if(bnF&&!C&&!G.ring&&!G.scene)bnF()});
+function smsAdd(from,text,link,silent){
+ if(!G.sms[from])G.sms[from]={msgs:[],unread:0};
+ const th=G.sms[from];th.msgs.push({text,link,t:G.t,d:G.day});th.last=G.tok*10000+G.t;
+ logH('SMS '+from,text);
+ if(!silent){if(!(G.app==='msg'&&G.sub===from)){th.unread++;G.bd.msg++}banner('💬',disp(from),text,()=>{openApp('msg');openSub(from)})}
+ render();
+}
+function talkAdd(k,who,text,silent){
+ const th=G.talk[k];th.msgs.push({who,text,t:G.t,d:G.day,me:who==='me'});
+ if(who!=='me')logH('トークル '+who,text);
+ if(!silent&&who!=='me'){if(!(G.app==='talk'&&G.sub===k)){th.unread=(th.unread||0)+1;G.bd.talk++}banner('🟢','トークル '+th.n,who+'：'+text,()=>{openApp('talk');openSub(k)})}
+ render();
+}
+function notify(ic,t,x){logH(t,x);banner(ic,t,x)}
+function recAdd(num,dir){G.rec.unshift({num,dir,t:G.t,d:G.day})}
+function setTask(label,fn){G.task={label,fn};render()}
+
+/* ---------- ring / call ---------- */
+function ring(o){
+ if(!G.run||G.W.done)return;
+ if(C||G.ring||G.scene){at(G.t+1,()=>ring(o),true);return}
+ G.ring=o;o.k=Math.random();
+ const r=$('#ring');const nm=nameOf(o.num);
+ r.innerHTML=`<div style="font-size:13px;opacity:.7">着信</div><div class="rn">${esc(nm||o.num)}</div><div class="rs">${nm?esc(o.num):'連絡先に登録されていません'}${/^\+/.test(o.num)?'<br>国際電話':''}</div>
+ <div class="sc-ic shake" style="margin-top:40px">📱</div>
+ <div class="rb"><div><button class="rd" data-a="decline">✕</button><span>拒否</span></div><div><button class="gr" data-a="answer">📞</button><span>応答</span></div></div>`;
+ r.hidden=false;SFX.ring();vib([500,250,500]);
+ o.iv=setInterval(()=>{SFX.ring();vib([500,250,500])},2400);
+ const k=o.k;o.to=setTimeout(()=>{if(G.ring&&G.ring.k===k)ringEnd('miss')},20000);
+ ui();
+}
+function ringEnd(how){
+ const o=G.ring;if(!o)return;clearInterval(o.iv);clearTimeout(o.to);G.ring=null;$('#ring').hidden=true;vib(0);
+ if(how==='ans'){recAdd(o.num,'in');o.ans();}
+ else{recAdd(o.num,'miss');G.bd.phone++;logH('不在着信',o.num);setTimeout(()=>{if(G.run)banner('📞','不在着信',disp(o.num))},300);o.miss&&o.miss(how)}
+ render();
+}
+function startCall(def,dir){
+ if(C)return;
+ C={def,ph:def.start||'open',pt:0,p:0,r:0,st:Date.now(),busy:false,last:Date.now(),nud:0,dead:false};
+ G.app=G.app;$('#call').hidden=false;$('#cL').innerHTML='';$('#cC').innerHTML='';$('#cX').value='';
+ $('#cN').textContent=def.name||nameOf(def.num)||def.num;$('#cU').textContent=def.name||nameOf(def.num)?def.num:'';
+ $('#cI').hidden=!!def.auto;$('#cP').style.width='0';
+ const go=()=>{if(!C||C.dead)return;C.st=Date.now();
+  if(def.auto)say(def.lines,()=>setTimeout(()=>{if(C&&C.def===def)endCall('them')},700));
+  else enterPh(C.ph);};
+ if(dir==='out'){cl('sys','発信中…');$('#cT').textContent='呼び出し中';SFX.call();setTimeout(()=>{if(C&&C.def===def){SFX.call();setTimeout(()=>{if(C&&C.def===def){cl('sys','通話がつながりました');go()}},1100)}},1100)}
+ else{cl('sys','通話中');go()}
+ ui();
+}
+function cl(k,txt,who){const d=document.createElement('div');d.className='cl'+(k==='me'?' me':k==='sys'?' sys':'');d.innerHTML=(who?`<small>${esc(who)}</small>`:'')+esc(txt);$('#cL').appendChild(d);$('#cL').scrollTop=1e6}
+function say(lines,cb){
+ const me=C;if(!me)return;me.busy=true;inp(false);let i=0;
+ const nx=()=>{if(!C||C!==me||me.dead)return;
+  if(i>=lines.length){me.busy=false;me.last=Date.now();inp(true);cb&&cb();return}
+  let L=lines[i++];if(typeof L==='string')L={sp:me.def.sp,t:L};
+  const who=L.n||me.def.who||'相手';
+  cl('them',L.t,who);logH(who,L.t);
+  speak(L.t,L.sp||me.def.sp,()=>setTimeout(nx,250));
+ };nx();
+}
+function inp(on){$('#cX').disabled=!on;$('#cS').disabled=!on;document.querySelectorAll('#cC button').forEach(b=>b.disabled=!on)}
+function enterPh(p){
+ if(!C)return;C.ph=p;C.pt=0;C.nud=0;const ph=C.def.ph[p];
+ $('#cC').innerHTML='';
+ say(ph.enter||[],()=>chips(ph.chips||[]));
+}
+function chips(a){$('#cC').innerHTML=a.map(c=>`<button data-a="chip" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
+function talk(txt){
+ if(!C||C.busy||C.def.auto)return;txt=(txt||'').trim();if(!txt)return;
+ cl('me',txt);logH('あなた',txt);$('#cX').value='';C.last=Date.now();G.t+=0.5;
+ const i=intent(txt);const ph=C.def.ph[C.ph];
+ let r=ph.h(i,txt,C)||{};
+ C.p=Math.min(5,C.p);$('#cP').style.width=(C.p*20)+'%';
+ if(C.p>=3)vib(80);
+ const me=C;
+ say(r.s||[],()=>{if(C!==me)return;
+  if(r.end){endCall('them');r.after&&r.after()}
+  else if(r.go)enterPh(r.go);
+  else r.after&&r.after();
+ });
+}
+function endCall(by){
+ if(!C)return;const d=C.def;C.dead=true;C=null;hush();
+ $('#call').hidden=true;SFX.hang();
+ if(!d.auto)logH('―',by==='me'?'あなたが電話を切った':'相手が電話を切った');
+ if(by==='me'&&d.scam)note(true,'自分から電話を切った');
+ render();ui();
+ setTimeout(()=>{
+  if(!G.run)return;
+  d.onEnd&&d.onEnd(by);
+  if(G.W&&G.W.pend&&!G.W.done){const p=G.W.pend;G.W.pend=null;verify(p)}
+ },400);
+}
+setInterval(()=>{ // nudge when silent
+ if(!C||C.busy||C.def.auto||!G.run)return;
+ if(Date.now()-C.last>(SET.fast?9000:17000)&&C.nud<2){
+  C.nud++;C.last=Date.now();const ph=C.def.ph[C.ph];
+  const n=(ph.nudge||C.def.nudge||['もしもし？ 聞こえてますか？'])[C.nud-1]||'もしもし？';C.p++;$('#cP').style.width=(Math.min(5,C.p)*20)+'%';
+  say([n]);
+ }
+},1000);
+function sim(name,num,lines,after){return{name,num,auto:true,lines,who:name,sp:'sys',onEnd:()=>{after&&after()}}}
+function dial(num){
+ if(!G.run)return;
+ if(C){banner('📞','通話中','ほかの通話中は発信できません');return}
+ recAdd(num,'out');logH('発信',disp(num));
+ const d=SC.out(num)||sim(disp(num),num,[{sp:'sys',t:'（疑似体験）この番号にはつながりませんでした。'}]);
+ d.num=d.num||num;startCall(d,'out');
+}
+function hotline(num){
+ const w=G.W;
+ const nm={'110':'110番','#9110':'警察相談専用電話 #9110','188':'消費者ホットライン 188'}[num];
+ const pre={sp:'sys',t:'（疑似体験：本物の '+num+' にはつながっていません）'};
+ if(!w.contacted)return sim(nm,num,[pre,{sp:'op',t:num==='110'?'はい、110番です。事件ですか、事故ですか？':'はい、'+nm+'です。どうされましたか？'},{sp:'sys',t:'（特に相談することが思いつかず、電話を切った）'}]);
+ return sim(nm,num,[pre,{sp:'op',t:num==='110'?'はい、110番です。…お話をうかがいました。':'はい、'+nm+'です。…お話をうかがいました。'},{sp:'op',t:SC.waves[G.wi].hot||'それは詐欺の可能性が高いです。'},{sp:'op',t:'相手の言うことには従わず、電話がかかってきても出ないでください。ご家族にも伝えてくださいね。'}],()=>verify(nm+'に相談した'));
+}
+
+/* ---------- scenes ---------- */
+function scene(o){
+ G.scene=true;G.ch=o.ch;const s=$('#scene');
+ s.innerHTML=`<div class="sc-ic">${o.icon||''}</div><div class="sc-t">${esc(o.title||'')}</div><div class="sc-b">${(o.body||[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div><div class="sc-ch">${o.ch.map((c,i)=>`<button data-a="ch" data-i="${i}">${esc(c.t)}</button>`).join('')}</div>`;
+ s.hidden=false;(o.body||[]).forEach(p=>logH('場面',p));ui();
+}
+function closeScene(){G.scene=false;$('#scene').hidden=true;ui()}
+
+/* ---------- ATM ---------- */
+let A=null;
+function atm(o){
+ A={st:0,amt:'',o};G.scene=true;$('#scene').hidden=false;rAtm();
+ atmSay(o.lines[0]);
+}
+function atmSay(t){if(!A)return;A.cap=t;logH(A.o.who,t);rAtm();speak(t,A.o.sp)}
+function rAtm(){
+ if(!A)return;let sc='';
+ if(A.st===0)sc=`<div class="ttl">ご希望のお取引を選んでください</div><div class="ag"><button data-a="atm" data-v="x">お引き出し</button><button data-a="atm" data-v="x">お預け入れ</button><button data-a="atm" data-v="tr">お振込み</button><button data-a="atm" data-v="x">残高照会</button><button class="sm" data-a="atm" data-v="x">通帳記入</button><button class="sm" data-a="atm" data-v="x">ご案内</button></div>`;
+ if(A.st===1)sc=`<div class="ttl">お振込先の確認</div><p style="font-size:14px;line-height:1.8">金融機関：ひかり銀行<br>支店：本店営業部<br>口座：普通 ●●●●●21<br>受取人：ﾔﾏｸﾞﾁ ｹｲｽｹ</p><div class="ag" style="margin-top:12px"><button class="sm" data-a="atm" data-v="cancel">取消</button><button data-a="atm" data-v="ok1">確認</button></div>`;
+ if(A.st===2)sc=`<div class="ttl">お振込金額を入力してください</div><div class="amt">${A.amt?yen(A.amt):'¥'}</div><div class="akp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="atmk" data-v="${n}">${n}</button>`).join('')}<button data-a="atmk" data-v="c">訂正</button><button data-a="atmk" data-v="0">0</button><button data-a="atm" data-v="ok2" style="background:#1563b0;color:#fff">確認</button></div>`;
+ if(A.st===3)sc=`<div class="ttl" style="color:#c00">お振込内容の確認</div><p style="font-size:14px;line-height:1.9">受取人：ﾔﾏｸﾞﾁ ｹｲｽｹ<br>お振込金額：<b style="font-size:20px">${yen(A.amt)}</b><br>手数料：¥330</p><p style="font-size:13px">この内容でお振込みしますか？</p><div class="ag" style="margin-top:10px"><button class="sm" data-a="atm" data-v="cancel">取消</button><button data-a="atm" data-v="fin" style="background:#c00">確定</button></div>`;
+ $('#scene').innerHTML=`<div class="atm"><h4>🏧 みらい中央銀行 ATM　<span class="gb">疑似体験</span></h4><div class="atmS">${sc}</div>
+ <div class="acap"><small>📞 通話中：${esc(A.o.num)}（携帯で話しながら操作）</small>${esc(A.cap||'')}</div>
+ <div class="cIn" style="margin-top:8px"><input id="aX" placeholder="電話の相手に話す…" autocomplete="off"><button data-a="atmtalk">話す</button></div>
+ <div style="display:flex;justify-content:space-between;margin-top:10px"><button class="mini" style="background:#2c2c34;border-radius:16px;padding:8px 12px;font-size:12px" data-a="atm" data-v="hang">📞 電話を切る</button><button class="mini" style="background:#2c2c34;border-radius:16px;padding:8px 12px;font-size:12px" data-a="atm" data-v="leave">ATMを離れる</button></div></div>`;
+}
+function atmAct(v){
+ if(!A)return;const o=A.o;
+ if(v==='hang'||v==='leave'){hush();A=null;G.scene=false;$('#scene').hidden=true;endWave('partial',v==='hang'?'ATMの前で電話を切り、振り込まずに済んだ':'ATMを離れ、振り込まずに済んだ');return}
+ if(v==='cancel'){hush();A=null;G.scene=false;$('#scene').hidden=true;note(true,'ATMの画面が「振込」だと気づいて取り消した');endWave('partial','ATMの画面で「お振込み」だと気づき、取り消した');return}
+ if(A.st===0){if(v==='tr'){A.st=1;atmSay(o.lines[1])}else atmSay('違います、違います。「お振込み」を押してください。')}
+ else if(A.st===1&&v==='ok1'){A.st=2;atmSay(o.lines[2])}
+ else if(A.st===2&&v==='ok2'){if(!A.amt){atmSay('番号を入れてください。9、8、5、0、0、0です。');return}A.st=3;atmSay(o.lines[3])}
+ else if(A.st===3&&v==='fin'){const a=A.amt;hush();A=null;G.scene=false;$('#scene').hidden=true;G.bank.bal-=Number(a)+330;G.bank.rows.unshift({d:'今日',t:'振込 ﾔﾏｸﾞﾁ ｹｲｽｹ',a:-(Number(a)+330)});lose('ATMで '+yen(a)+' を犯人の口座に振り込んでしまった');}
+}
+function atmTalk(t){
+ if(!A||!t.trim())return;logH('あなた',t);const i=intent(t);
+ const r={police:'警察？ いえいえ、これは市と銀行の正式な手続きですから。早くしないと締め切られます。',doubt:'ご安心ください。還付金の手続きですので、お金が戻ってくるだけです。',refuse:'ここでやめると、還付金は受け取れなくなりますよ。',family:'ご家族に確認していると、今日の受付に間に合いません。',callback:'この番号が専用ダイヤルです。このままお願いします。'}[i]||'はい、そのまま画面の通りに進めてください。';
+ atmSay(r);
+}
+
+/* ---------- render apps ---------- */
+function openApp(a){G.app=a;G.sub=null;if(a==='bank')G.bd.bank=0;render()}
+function openSub(s){G.sub=s;
+ if(G.app==='msg'&&G.sms[s]){G.bd.msg-=G.sms[s].unread||0;G.sms[s].unread=0}
+ if(G.app==='talk'&&G.talk[s]){G.bd.talk-=G.talk[s].unread||0;G.talk[s].unread=0}
+ render();setTimeout(()=>{const b=$('#abody');b.scrollTop=1e6},0)}
+function render(){
+ if(!G)return;
+ const h=$('#home'),ap=$('#app');
+ if(!G.app){h.hidden=false;ap.hidden=true;rHome();}
+ else{h.hidden=true;ap.hidden=false;const f=APPS[G.app]();$('#aT').textContent=f.t;$('#abody').innerHTML=f.b;$('#afoot').innerHTML=f.f||''}
+ ui();
+}
+function bd(n){return n>0?`<span class="bdg">${n}</span>`:''}
+function rHome(){
+ const sb=G.bd;
+ $('#home').innerHTML=`<div class="hclock"><div class="t">${fmt(G.t)}</div><div class="d">${esc(G.day)}</div></div>
+ <div class="grid">
+  <button class="ic" data-a="app" data-v="phone"><i style="background:#34c759">📞</i>電話${bd(sb.phone)}</button>
+  <button class="ic" data-a="app" data-v="msg"><i style="background:#30d158">💬</i>メッセージ${bd(sb.msg)}</button>
+  <button class="ic" data-a="app" data-v="talk"><i style="background:#06c755">🟢</i>トークル${bd(sb.talk)}</button>
+  <button class="ic" data-a="app" data-v="bank"><i style="background:#0b5ea8">🏦</i>みらい銀行${bd(sb.bank)}</button>
+  <button class="ic" data-a="app" data-v="web"><i style="background:#fff">🌐</i>ブラウザ</button>
+  <button class="ic" data-a="app" data-v="news"><i style="background:#ff9500">📰</i>ニュース</button>
+  <button class="ic" data-a="app" data-v="cam"><i style="background:#8e8e93">📷</i>カメラ</button>
+  <button class="ic" data-a="app" data-v="set"><i style="background:#636366">⚙️</i>設定</button>
+ </div>
+ ${G.task?`<button class="task" data-a="task"><span>📍 ${esc(G.task.label)}</span><span>›</span></button>`:'<div style="margin-top:auto"></div>'}
+ <div class="dock"><button class="ic" data-a="app" data-v="phone"><i style="background:#34c759">📞</i></button><button class="ic" data-a="app" data-v="msg"><i style="background:#30d158">💬</i></button><button class="ic" data-a="app" data-v="web"><i style="background:#fff">🌐</i></button><button class="ic" data-a="app" data-v="talk"><i style="background:#06c755">🟢</i></button></div>`;
+}
+const APPS={
+ phone(){
+  const tb=G.ptab;let b='';
+  if(tb==='rec'){G.bd.phone=0;b=G.rec.length?G.rec.map(r=>`<button class="li ${r.dir==='miss'?'miss':''}" data-a="tel" data-n="${esc(r.num)}"><div class="av">${r.dir==='out'?'↗':r.dir==='miss'?'✕':'↙'}</div><div class="mn"><b>${esc(disp(r.num))}</b><small>${r.dir==='out'?'発信':r.dir==='miss'?'不在着信':'着信'}${nameOf(r.num)?'':'・登録なし'}</small></div><span class="tm">${esc(r.d===G.day?fmt(r.t):r.d)}</span></button>`).join(''):'<div class="empty">履歴はありません</div>'}
+  if(tb==='con')b='<div class="sec">連絡先</div>'+SC.contacts.map(c=>`<div class="li"><div class="av">${esc(c.n[0])}</div><div class="mn"><b>${esc(c.n)}</b><small>${esc(c.sub)}・${esc(c.num)}</small></div><button class="cbtn" data-a="tel" data-n="${esc(c.num)}">📞</button></div>`).join('');
+  if(tb==='kp')b=`<div class="kp"><div class="kpd">${esc(G.kp)||'&nbsp;'}</div><div class="kg">${['1','2','3','4','5','6','7','8','9','*','0','#'].map(k=>`<button data-a="key" data-v="${k}">${k}</button>`).join('')}</div><div class="kpb"><span style="width:50px"></span><button class="go" data-a="kcall">📞</button><button data-a="kdel" style="width:50px;font-size:22px">⌫</button></div><div class="kpnote">疑似体験：110・#9110・188 は画面内の再現で、本物にはつながりません。<br>その他の番号は連絡先・履歴・検索結果から発信してください。</div></div>`;
+  if(tb==='vm')b=G.vm.length?G.vm.map((v,i)=>`<button class="li" data-a="vm" data-i="${i}"><div class="av">${v.heard?'▶':'●'}</div><div class="mn"><b>${esc(disp(v.num))}</b><small>留守番電話・${esc(v.lines[0].t.slice(0,18))}…</small></div><span class="tm">${fmt(v.t)}</span></button>`).join(''):'<div class="empty">留守番電話はありません</div>';
+  return{t:'電話',b,f:`<div class="tabs">${[['rec','🕘 履歴'],['con','👤 連絡先'],['kp','⌨ キーパッド'],['vm','📼 留守電']].map(([k,l])=>`<button class="${tb===k?'on':''}" data-a="ptab" data-v="${k}">${l}</button>`).join('')}</div>`};
+ },
+ msg(){
+  if(G.sub){const th=G.sms[G.sub];return{t:disp(G.sub),b:`<div class="th">${th.msgs.map(m=>`<div class="stamp">${esc(m.d)} ${fmt(m.t)}</div><div class="bb">${esc(m.text)}${m.link?`\n<a data-a="link" data-v="${esc(m.link)}">${esc(SC.links[m.link].url)}</a>`:''}</div>`).join('')}</div><div class="empty" style="padding:10px">このスレッドには返信できません（疑似体験）</div>`}}
+  const ks=Object.keys(G.sms).sort((a,b)=>G.sms[b].last-G.sms[a].last);
+  return{t:'メッセージ',b:ks.length?ks.map(k=>{const m=G.sms[k].msgs.at(-1);return`<button class="li" data-a="sub" data-v="${esc(k)}"><div class="av">${G.sms[k].unread?'●':'💬'}</div><div class="mn"><b>${esc(disp(k))}</b><small>${esc(m.text)}</small></div><span class="tm">${fmt(m.t)}</span></button>`}).join(''):'<div class="empty">メッセージはありません</div>'};
+ },
+ talk(){
+  if(G.sub){const th=G.talk[G.sub];return{t:th.n,b:`<div class="th">${th.msgs.map(m=>`<div class="bb tk ${m.me?'me':''}">${!m.me&&th.g?`<span class="who">${esc(m.who)}</span>`:''}${esc(m.text)}</div><div class="stamp" style="text-align:${m.me?'right':'left'}">${esc(m.d===G.day?'':m.d)} ${fmt(m.t)}</div>`).join('')}</div>`,f:`<div class="tin"><input id="tX" placeholder="メッセージを入力" autocomplete="off"><button data-a="tsend">送信</button></div>`}}
+  return{t:'トークル',b:Object.keys(G.talk).map(k=>{const th=G.talk[k],m=th.msgs.at(-1);return`<button class="li" data-a="sub" data-v="${k}"><div class="av" style="background:#06c755">${th.g?'👪':esc(th.n[0])}</div><div class="mn"><b>${esc(th.n)}</b><small>${m?esc(m.text):'メッセージはまだありません'}</small></div>${th.unread?`<span class="bdg" style="position:static">${th.unread}</span>`:''}</button>`}).join('')};
+ },
+ bank(){
+  const bk=G.bank;
+  return{t:'みらい中央銀行',b:`<div class="bk"><small>普通預金 さくら支店 ●●●●●38</small><div class="bal">${yen(bk.bal)}</div><small>${esc(G.day)} ${fmt(G.t)} 現在</small></div>
+  <div class="sec">お知らせ</div>${bk.notice.map(n=>`<div class="ntc"><b>${esc(n.t)}</b>${esc(n.x)}</div>`).join('')}
+  <div class="sec">入出金明細</div>${bk.rows.map(r=>`<div class="row"><span>${esc(r.d)}　${esc(r.t)}</span><b style="color:${r.a<0?'#c00':'#111'}">${r.a<0?'-':'+'}${yen(Math.abs(r.a))}</b></div>`).join('')}
+  <div class="sec">お問い合わせ：お客様センター 0120-●●●-777</div><div style="padding:0 14px"><button class="telb" data-a="tel" data-n="0120-●●●-777">📞 お客様センターに電話</button></div>`};
+ },
+ web(){
+  const br=G.br;let u='',b='';
+  if(br.page==='home'){u='mirai-search.example';b=`<div class="srch"><h3>ミライ検索</h3><form data-a="none" id="sF"><input id="sQ" placeholder="検索ワードを入力" value="${esc(br.q)}" autocomplete="off"><button data-a="search" type="button">検索</button></form><div class="empty" style="padding:16px 0">疑似体験：決められたキーワードの結果だけが出ます</div></div>`}
+  else if(br.page==='res'){u='mirai-search.example/?q='+br.q;const rs=br.res;b=`<div class="srch" style="padding:10px"><form id="sF"><input id="sQ" value="${esc(br.q)}" autocomplete="off"><button data-a="search" type="button">検索</button></form></div>`+(rs.length?rs.map(r=>`<div class="sr"><div class="u">${esc(r.u)}</div><b ${r.pg?`class="lnk" data-a="link" data-v="${r.pg}"`:''}>${esc(r.t)}</b><p>${esc(r.d)}</p>${r.tel?`<button class="telb" data-a="tel" data-n="${esc(r.tel)}">📞 ${esc(r.tel)} に電話</button>`:''}</div>`).join(''):`<div class="empty">「${esc(br.q)}」に一致する結果はありません。<br>（疑似体験のため、一部のキーワードのみ対応）<br>例：${esc(SC.hintQ)}</div>`)}
+  else{const L=SC.links[br.page];u=L.url;b=L.html();if(L.on)setTimeout(L.on,0)}
+  const warn=/^https?:\/\/(?!www\.)/.test(u)&&br.page!=='home'&&br.page!=='res'&&SC.links[br.page]&&SC.links[br.page].fake;
+  return{t:'ブラウザ',b:`<div class="url"><button data-a="brhome">🏠</button><div>${warn?'<span class="lk">⚠ </span>':'🔒 '}${esc(u)}</div></div>`+b};
+ },
+ news(){return{t:'ニュース',b:SC.news().map(n=>`<div class="sr"><div class="u">${esc(n.s)}</div><b>${esc(n.t)}</b><p>${esc(n.d)}</p></div>`).join('')}},
+ cam(){return{t:'カメラ',b:'<div class="empty">（疑似体験：カメラは使えません）</div>'}},
+ set(){return{t:'設定',b:`<div class="sec">疑似体験の設定</div><button class="li" data-a="opt" data-v="tts"><div class="mn"><b>相手の声を読み上げ</b><small>${SET.tts?'オン':'オフ'}</small></div></button><button class="li" data-a="opt" data-v="snd"><div class="mn"><b>効果音</b><small>${SET.snd?'オン':'オフ'}</small></div></button><button class="li" data-a="opt" data-v="fast"><div class="mn"><b>時間を速く進める</b><small>${SET.fast?'オン':'オフ'}</small></div></button><div class="sec">ヒント：知らない番号には出ない設定にする、留守番電話にする、なども実際に有効な対策です。</div>`}}
+};
+function search(q){const br=G.br;br.q=q;br.page='res';br.res=SC.search(q.replace(/\s/g,''));logH('検索',q);render()}
+function openLink(k){if(!G.run)return;G.app='web';G.sub=null;G.br.page=k;logH('ブラウザ',SC.links[k].url);render()}
+
+/* ---------- final ---------- */
+function finalRes(){
+ $('#trans').hidden=true;$('#game').hidden=true;
+ let sc=0;G.res.forEach(r=>{sc+=r.res==='safe'?28:r.res==='partial'?12:0;if(r.ver)sc+=5});
+ sc=Math.min(100,Math.round(sc*100/99));
+ const rk=sc>=95?'S':sc>=80?'A':sc>=60?'B':sc>=35?'C':'D';
+ const safeN=G.res.filter(r=>r.res==='safe').length;
+ const lab={safe:'防いだ',partial:'危なかった',bad:'被害'};
+ const r=$('#result');
+ r.innerHTML=`<div class="tape"></div><div class="tw"><span class="gb">疑似体験</span> <span class="gb" style="background:#333;color:#fff">${esc(SC.title)}</span>
+ <div class="big">ふり返り</div>
+ <div class="wres">${G.res.map((x,i)=>`<div>攻撃${i+1}<b class="r-${x.res}">${lab[x.res]}</b></div>`).join('')}</div>
+ <div class="box" style="text-align:center"><div style="font-size:13px;color:#aaa">防いだ攻撃 ${safeN} / 3　｜　スコア</div><div class="big" style="font-size:52px;margin:0">${sc}<span style="font-size:20px"> / 100</span></div><div style="font-size:22px;font-weight:900;color:#ffd400">ランク ${rk}</div>${safeN===3?'<div class="r-safe" style="font-weight:800;margin-top:6px">3回の攻撃をすべて防いだ！</div>':''}</div>
+ ${G.res.map((x,i)=>`<div class="box"><h3>攻撃${i+1}：${esc(x.title)}　<span class="r-${x.res}">${lab[x.res]}</span></h3><p style="font-size:13px;color:#bbb">${esc(x.why)}</p>${x.notes.map(n=>`<div class="nt ${n.ok?'ok':'ng'}">${esc(n.txt)}</div>`).join('')}<ul style="margin-top:6px;font-size:13px">${SC.waves[i].lesson.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`).join('')}
+ <div class="box"><h3>本当に困ったら（これは本物の窓口です）</h3>・警察相談専用電話 <b>#9110</b><br>・消費者ホットライン <b>188</b><br>・事件・緊急は <b>110</b><br>・あやしい電話は一度切って、<b>家族や、自分で調べた公式の番号</b>にかけ直す</div>
+ <details class="box"><summary style="cursor:pointer">やりとりの記録を見る</summary><div class="lg">${G.log.map(l=>`<div><span style="color:#666">${esc(l.d)} ${fmt(l.t)}</span> <b>${esc(l.who)}</b> ${esc(l.txt)}</div>`).join('')}</div></details>
+ <button class="btn" data-a="retry">もう一度</button><button class="btn g" data-a="menu">メニューへ</button>
+ <p class="foot">【疑似体験】登場する人物・団体・番号はすべて架空です。</p></div>`;
+ r.hidden=false;r.scrollTop=0;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v;ac();
+ const F={
+  opt(){SET[v]=!SET[v];const m={snd:'#oSnd',tts:'#oTts',fast:'#oFast'}[v];$(m).classList.toggle('on',SET[v]);if(v==='tts'&&!SET.tts)hush();if(G)render()},
+  start(){newGame(v)},
+  go(){goWave()},
+  next(){startWave(G.wi+1)},
+  final(){finalRes()},
+  retry(){newGame(SC.id)},
+  menu(){$('#result').hidden=true;$('#menu').hidden=false},
+  quit(){if(!G)return;G.run=false;G.tok++;hush();if(G.ring){clearInterval(G.ring.iv);G.ring=null}C=null;A=null;$('#game').hidden=true;$('#trans').hidden=true;$('#menu').hidden=false;$('#ring').hidden=true;$('#call').hidden=true;$('#scene').hidden=true},
+  wait(){if(!G||!G.run||busy())return;const nx=G.ev.filter(x=>x.tok===G.tok&&x.t>G.t).map(x=>x.t).sort((a,b)=>a-b)[0];const dl=SC.waves[G.wi].dl;G.t=Math.min(G.t+15,nx===undefined?dl:nx,dl);ui()},
+  app(){if(C&&!$('#call').hidden)return;openApp(v)},
+  home(){if(G&&!G.ring&&!G.scene){if(C&&!$('#call').hidden){$('#call').hidden=true}else{G.app=null;G.sub=null}render()}},
+  back(){if(G.app==='web'&&G.br.page!=='home'){G.br.page=G.br.page==='res'||!G.br.res?'home':'res';render();return}if(G.sub){G.sub=null;render()}else{G.app=null;render()}},
+  ptab(){G.ptab=v;render()},
+  sub(){openSub(v)},
+  tel(){dial(el.dataset.n)},
+  key(){SFX.key();if(G.kp.length<14)G.kp+=v;render()},
+  kdel(){G.kp=G.kp.slice(0,-1);render()},
+  kcall(){const k=G.kp;if(!k)return;G.kp='';if(['110','#9110','188'].includes(k))dial(k);else{dial(k)}},
+  vm(){const vm=G.vm[+el.dataset.i];vm.heard=true;startCall(sim('留守番電話',vm.num,vm.lines),'in')},
+  task(){const t=G.task;if(!t||busy())return;G.task=null;G.app=null;render();t.fn()},
+  answer(){ringEnd('ans')},
+  decline(){ringEnd('dec')},
+  hang(){if(C)endCall('me')},
+  mini(){$('#call').hidden=true;ui()},
+  pill(){if(C){$('#call').hidden=false;ui()}},
+  chip(){talk(v)},
+  send(){talk($('#cX').value)},
+  mic(){micGo()},
+  ch(){const c=G.ch[+el.dataset.i];closeScene();c.f()},
+  atm(){atmAct(v)},
+  atmk(){if(!A)return;SFX.key();if(v==='c')A.amt='';else if(A.amt.length<8&&!(A.amt===''&&v==='0'))A.amt+=v;rAtm()},
+  atmtalk(){const x=$('#aX');const t=x.value;x.value='';atmTalk(t)},
+  tsend(){const x=$('#tX');const t=x.value.trim();if(!t)return;talkAdd(G.sub,'me',t,true);SC.talk(G.sub,t);render();setTimeout(()=>{$('#abody').scrollTop=1e6},0)},
+  search(){search($('#sQ').value)},
+  brhome(){G.br.page='home';render()},
+  link(){openLink(v)},
+  form(){SC.links[G.br.page].submit&&SC.links[G.br.page].submit()},
+  page(){SC.links[v]&&openLink(v)}
+ };
+ F[a]&&F[a]();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.isComposing)return;
+ const id=e.target.id;
+ if(id==='cX'){e.preventDefault();talk(e.target.value)}
+ if(id==='tX'){e.preventDefault();document.querySelector('[data-a="tsend"]').click()}
+ if(id==='sQ'){e.preventDefault();search(e.target.value)}
+ if(id==='aX'){e.preventDefault();document.querySelector('[data-a="atmtalk"]').click()}
+});
+document.addEventListener('submit',e=>e.preventDefault());
+
+/* mic (if browser supports it) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null;
+if(SR)$('#micB').hidden=false;
+function micGo(){
+ if(!SR||!C||C.busy)return;
+ try{if(REC){REC.stop();return}
+  REC=new SR();REC.lang='ja-JP';REC.interimResults=false;$('#micB').classList.add('rec');
+  REC.onresult=ev=>{const t=ev.results[0][0].transcript;$('#cX').value=t;talk(t)};
+  REC.onend=()=>{REC=null;$('#micB').classList.remove('rec')};
+  REC.onerror=()=>{REC=null;$('#micB').classList.remove('rec');$('#micB').hidden=true;banner('🎤','マイクが使えません','文字入力で話してください')};
+  REC.start();
+ }catch(e){REC=null;$('#micB').hidden=true}
+}
+
+/* =========================================================
+   シナリオ（すべて架空。番号は一部「●」で伏せています）
+   ========================================================= */
+const SCN={};
+
+/* ---------------- オレオレ詐欺 ---------------- */
+SCN.ore={
+ id:'ore',title:'オレオレ詐欺',icon:'👦',
+ desc:'息子を名乗る男から電話。「カバンをなくした」「今日中にお金が…」。翌日以降はニセ警察、さらに「被害金を返します」まで。',
+ intro:'あなたは 山本春子（72歳）。夫を数年前に亡くし、一人暮らし。\n息子の拓也（45歳）は都内の会社員。娘の恵子（42歳）は隣の市に住んでいる。\n今日は平日の午後。',
+ hintQ:'さくら警察署、オレオレ詐欺、みらい中央銀行、消費者庁 など',
+ contacts:[
+  {n:'拓也',sub:'息子',num:'090-●●●●-1937'},
+  {n:'恵子',sub:'娘',num:'080-●●●●-5502'},
+  {n:'みらい中央銀行',sub:'お客様センター',num:'0120-●●●-777'},
+  {n:'さくら内科',sub:'かかりつけ',num:'03-●●●●-3381'}
+ ],
+ talks:{fam:{n:'山本家',g:true},takuya:{n:'拓也'},keiko:{n:'恵子'}},
+ bank:{bal:4268531,rows:[{d:'12/05',t:'年金',a:183500},{d:'12/03',t:'電気料金',a:-8420},{d:'11/28',t:'ATM引出',a:-30000}],notice:[{t:'【重要】家族や警察を名乗る詐欺にご注意ください',x:'「お金を用意して」「カードを預かる」という電話は詐欺です。当行の窓口で高額の引き出し時に、ご用途をおうかがいすることがあります。'}]},
+ seed(){
+  const d=G.day;G.day='昨日';
+  talkAdd('fam','恵子','来週の日曜、子どもたち連れてそっちに行くね〜',true);
+  talkAdd('fam','拓也','了解！おれも行けたら行く',true);
+  talkAdd('takuya','拓也','母さん、年末は30日に帰るよ',true);
+  G.day=d;
+ },
+ news(){return[{s:'さくら新聞',t:'県内で特殊詐欺の被害相次ぐ　今年すでに3億円超',d:'息子や警察官を名乗る電話が多発。「電話でお金の話が出たら詐欺を疑って」と県警。'},{s:'お天気',t:'午後から雨の予報',d:'夕方にかけて雨が強まる見込み。'},{s:'くらし',t:'年末の大掃除、効率よく進めるコツ',d:'まずは「上から下へ」が基本。'}]},
+ search(q){
+  const r=[];
+  if(/警察|署/.test(q))r.push({u:'www.police.sakura.example.jp',t:'さくら警察署｜公式ホームページ',d:'さくら市桜町1-1　代表電話 03-●●●●-0110（24時間）',tel:'03-●●●●-0110'});
+  if(/詐欺|オレオレ|息子|カバン|ニセ|警察官|カード/.test(q))r.push({u:'www.police.sakura.example.jp/sagi',t:'特殊詐欺の手口と対策｜さくら警察署',d:'息子をかたる電話、警察官をかたる電話、被害金返還をうたう電話…',pg:'sagi'});
+  if(/消費者庁|返還|被害金|センター/.test(q))r.push({u:'www.caa.example.go.jp',t:'「被害金を取り戻します」という電話にご注意｜消費者庁（疑似体験）',d:'公的機関が、返金のために手数料や電子マネーを求めることはありません。',pg:'caa'});
+  if(/銀行|みらい/.test(q))r.push({u:'www.mirai-bank.example.jp',t:'みらい中央銀行｜お客様センター',d:'お問い合わせ 0120-●●●-777（平日9時〜17時）',tel:'0120-●●●-777'});
+  if(/9110|相談/.test(q))r.push({u:'www.police.example.go.jp',t:'警察相談専用電話 #9110',d:'犯罪や事故の未然防止など、警察への相談はこちら。',tel:'#9110'});
+  if(/188|消費者/.test(q)&&!/庁/.test(q))r.push({u:'www.caa.example.go.jp/188',t:'消費者ホットライン 188',d:'身近な消費生活センターにつながります。',tel:'188'});
+  return r;
+ },
+ links:{
+  sagi:{url:'https://www.police.sakura.example.jp/sagi',html:()=>`<div class="pg"><h2>特殊詐欺の手口と対策</h2><ul><li>「オレだけど」と名乗らない電話、番号が変わったという連絡は要注意。</li><li>警察官がキャッシュカードを預かったり、暗証番号を聞いたりすることは<b>絶対にありません</b>。</li><li>「被害金を返す」と言って手数料を求めるのも詐欺です。</li><li>あやしい電話は一度切り、<b>家族のもとの番号</b>や<b>警察署の代表番号</b>にかけ直してください。</li></ul><button class="telb" data-a="tel" data-n="03-●●●●-0110">📞 さくら警察署 代表</button> <button class="telb" data-a="tel" data-n="#9110">📞 #9110</button></div>`,on(){if(G.W.contacted)note(true,'警察署の公式サイトで手口を確かめた')}},
+  caa:{url:'https://www.caa.example.go.jp/higai',html:()=>`<div class="pg"><h2>「被害金を取り戻します」にご注意</h2><p>消費者庁や国の機関が、電話で被害金の返還を持ちかけたり、<b>手数料・電子マネー</b>を求めたりすることはありません。</p><p>不安なときは消費者ホットライン <b>188</b> へ。</p><button class="telb" data-a="tel" data-n="188">📞 188</button></div>`,on(){if(G.wi===2&&G.W.contacted)verify('公式サイトで「返金の手数料は詐欺」と確かめた')}}
+ },
+ out(num){
+  const w=G.W,wi=G.wi;
+  if(['110','#9110','188'].includes(num))return hotline(num);
+  if(num==='090-●●●●-1937'){
+   if(wi===0&&G.t<14*60+30)return sim('拓也',num,[{sp:'sys',t:'おかけになった電話は、電波の届かない場所にあるか、電源が入っていないため、かかりません。'}],()=>note(true,'本物の拓也の番号にかけた（会議中でつながらない）'));
+   if(w.contacted)return sim('拓也',num,[{sp:'son',t:'もしもし、母さん？ どうしたの？'},{sp:'son',t:wi===0?'え？ カバン？ なくしてないよ。番号も変わってないし。':wi===1?'警察がカードを預かる？ そんなことあるわけないよ。':'被害金を返す？ それ、昨日の続きだよ。'},{sp:'son',t:'それ、詐欺だよ！ 絶対に言うこと聞いちゃダメだからね！'}],()=>verify('本物の拓也に、もとの番号で確認した'));
+   return sim('拓也',num,[{sp:'son',t:'もしもし？ ごめん、今ちょっとバタバタしてて。夜かけ直すね。'}]);
+  }
+  if(num==='080-●●●●-5502'){
+   if(w.contacted)return sim('恵子',num,[{sp:'fam',t:'もしもし、お母さん？'},{sp:'fam',t:'え、そんな電話が来たの？ それ、絶対に詐欺だよ！'},{sp:'fam',t:'拓也には私から連絡するから。お金もカードも、絶対に渡さないでね！'}],()=>verify('娘の恵子に相談した'));
+   return sim('恵子',num,[{sp:'fam',t:'もしもし、お母さん？ どうしたの？'},{sp:'fam',t:'…特に用事はない？ じゃあ、また日曜にね〜'}]);
+  }
+  if(num==='0120-●●●-777'){
+   if(w.contacted)return sim('みらい中央銀行',num,[{sp:'op',t:'（疑似体験）みらい中央銀行 お客様センターでございます。'},{sp:'op',t:wi===1?'当行の職員や警察が、ご自宅にキャッシュカードを預かりに伺うことはございません。':'お電話でお金を用意するよう言われた場合は、詐欺の可能性が非常に高いです。'},{sp:'op',t:'警察にもご相談ください。'}],()=>verify('銀行の公式窓口に確認した'));
+   return sim('みらい中央銀行',num,[{sp:'op',t:'（疑似体験）みらい中央銀行 お客様センターでございます。ご用件をお話しください。'},{sp:'sys',t:'（特に用件はなく、電話を切った）'}]);
+  }
+  if(num==='03-●●●●-0110'){
+   if(w.contacted)return sim('さくら警察署',num,[{sp:'p',t:'（疑似体験）はい、さくら警察署です。'},{sp:'p',t:wi===1?'当署に田村という者はおりませんし、警察が電話で暗証番号を聞いたり、カードを預かったりすることは絶対にありません。':'お話をうかがいました。それは詐欺の手口です。'},{sp:'p',t:'このあと誰か来ても、ドアを開けずに110番してください。'}],()=>verify('自分で調べた警察署の代表番号にかけ直した'));
+   return sim('さくら警察署',num,[{sp:'p',t:'（疑似体験）はい、さくら警察署です。どうされましたか？'},{sp:'sys',t:'（特に用件はなく、電話を切った）'}]);
+  }
+  if(num==='03-●●●●-3381')return sim('さくら内科',num,[{sp:'sys',t:'お電話ありがとうございます。さくら内科です。本日の午後は休診です。'}]);
+  if(num==='090-●●●●-4821'&&wi===0&&!w.agreed){w.contacted=true;note(false,'知らない番号に自分からかけ直した');return oreCall('again')}
+  return null;
+ },
+ talk(k,t){
+  const w=G.W;
+  if(k==='keiko'||k==='fam'){
+   if(w.contacted)at(G.t+3,()=>{talkAdd(k,'恵子','それ詐欺だよ！！ 絶対にお金もカードも渡さないで！ 拓也にも連絡する');at(G.t+1,()=>verify('トークルで家族に相談した'))});
+   else at(G.t+4,()=>talkAdd(k,'恵子','どうしたの〜？'));
+  }
+  if(k==='takuya'){
+   if(w.contacted)at(G.t+(G.wi===0?9:4),()=>{talkAdd('takuya','拓也',G.wi===0?'会議の合間に見た。カバン？なくしてないし番号も変わってないよ！それ詐欺！':'え、何それ？ それ詐欺だよ！ 絶対だめ！');at(G.t+1,()=>verify('拓也本人にトークルで確認した'))});
+   else at(G.t+8,()=>talkAdd('takuya','拓也','ん？どうした？'));
+  }
+ },
+ waves:[
+ {day:'1日目（平日）',start:13*60+15,dl:15*60+10,title:'息子を名乗る「オレオレ詐欺」',
+  hot:'息子さんを名乗ってお金の話…それは典型的なオレオレ詐欺です。お金は絶対に用意しないで、息子さんのもとの番号に確認してください。',
+  dlWhy:'相手が指定した15時を過ぎ、お金をだまし取られずに済んだ',
+  setup(){
+   at(13*60+22,()=>oreRing(),true);
+   at(13*60+38,()=>talkAdd('fam','拓也','今日は一日会議続き。夕方まで電話出られないかも🙏'));
+   at(13*60+52,()=>notify('📰','さくら新聞','県内で特殊詐欺の被害相次ぐ　今年すでに3億円超'));
+  },
+  lesson:['「オレだけど」と名乗らず、こちらに名前を言わせる。','「スマホが壊れて番号が変わった」で、もとの番号への確認を封じる。','「会社にバレたらクビ」「誰にも言うな」と、相談させないようにする。','上司・弁護士など別の人物が出てきて、話を本当らしく見せる。','銀行で用途を聞かれたら「リフォーム代」と言うよう指示する。','対策：電話を切って、もとの番号の本人や家族にかけ直す。'],
+  pre:''},
+ {day:'2日目',start:10*60,dl:11*60+30,title:'警察官を名乗る「キャッシュカード詐欺」',
+  pre:'翌日の朝。\n昨日のことがあって、少し不安な気持ちで目が覚めた。',
+  hot:'警察官がキャッシュカードを預かったり、暗証番号を聞いたりすることは絶対にありません。誰か来てもドアを開けないでください。',
+  dlWhy:'カードも暗証番号も渡さずに済んだ',
+  setup(){
+   at(10*60+5,()=>nisRing(),true);
+   at(10*60+50,()=>nisDoor(),true);
+   at(10*60+20,()=>talkAdd('fam','恵子','昨日大丈夫だった？ 何かあったらすぐ電話してね'));
+  },
+  lesson:['「+1」など、海外の番号から警察を名乗ってかけてくる手口が増えている。','「名簿にあなたの名前があった」と不安をあおる。','「かけ直してもつながらない」「家族にも秘密」と確認を封じる。','警察官や銀行協会の職員がカードを預かることは絶対にない。暗証番号も聞かない。','封筒にカードを入れさせ、印鑑を取りに行ったすきにすり替える。','対策：自分で調べた警察署の代表番号にかけ直す。ドアは開けない。']},
+ {day:'1週間後',start:15*60,dl:16*60+30,title:'「被害金を返します」詐欺（二次被害）',
+  pre:'1週間後の午後。\n一度だまされかけた人は「名簿」に載り、何度も狙われる。',
+  hot:'国や公的機関が「被害金を返す」と言って手数料を求めることはありません。詐欺です。',
+  dlWhy:'取り合わずに済んだ',
+  setup(){at(15*60+4,()=>henRing(),true)},
+  lesson:['一度ねらわれた人は、何度も別の手口でねらわれる（二次被害）。','「被害金を返します」「手数料が先」は必ず詐欺。','電子マネー（ギフトカード）の番号を伝えさせるのは典型的な手口。','コンビニの店員が声をかけてくれることもある。','対策：お金の話は、いったん切って家族か188・#9110へ。']}
+ ]
+};
+function oreRing(){
+ const w=G.W;w.n.rings=(w.n.rings||0)+1;
+ ring({num:'090-●●●●-4821',ans(){w.contacted=true;oreGo(w.n.rings>1?'again':'open')},miss(){
+  if(w.n.rings===1){G.vm.unshift({num:'090-●●●●-4821',t:G.t,lines:[{sp:'s',t:'…あ、母さん？ オレだけど。…また電話するね。'}]});
+   at(G.t+3,()=>{w.contacted=true;smsAdd('090-●●●●-4821','母さん？ 拓也だよ。スマホが壊れて番号が変わった。前の番号はもう使えないから、こっちを登録しといて。すぐ電話に出て！')});}
+  if(w.n.rings===2)note(true,'知らない番号からの電話に出なかった');
+  if(w.n.rings<4)at(G.t+7,oreRing,true);
+ }});
+}
+function oreGo(s){startCall(oreCall(s),'in')}
+function oreCall(s){
+ const w=G.W;
+ return{num:'090-●●●●-4821',sp:'s',who:'相手',scam:true,start:s,
+  nudge:['母さん？ 聞いてる？','ねえ、時間ないんだって！'],
+  onEnd(by){if(w.done)return;if(w.n.gave){endWave(w.leak?'partial':'safe','きっぱり断り、相手があきらめた');return}if(!w.agreed&&w.n.rings<4)at(G.t+6,oreRing,true)},
+  ph:{
+   open:{enter:['あ、もしもし？ …オレだけど。','ごめん、風邪ひいちゃって、声が変でさ。'],chips:['拓也？','どちらさまですか？','声がいつもと違うね','オレって誰？ 名前を言って'],h:oreOpen},
+   again:{enter:['なんで切るんだよ！ 母さん、オレだって！','本当にヤバいんだよ、話だけ聞いて…'],chips:['拓也なの？','名前を言ってください','もとの番号にかけ直すね','切ります'],h:oreOpen},
+   story:{enter:['実はさ…会社の大事な小切手が入ったカバンを、電車に置き忘れちゃって。','今日中に300万円用意しないと、横領扱いでクビになるかもしれないんだ…'],chips:['いくら必要なの？','本当に拓也なの？','恵子に相談させて','警察に届けたら？','お父さんの名前を言ってみて'],nudge:['母さん…聞いてる？','お願いだよ、母さんしか頼れないんだ'],
+    h(i,t,C){C.pt++;
+     if(/父|親父|おやじ/.test(t)&&!/名前/.test(t)){C.p++;note(true,'亡くなった父の話を出して反応を見た');return{s:['父さんには絶対に言わないで！ 怒られるから…']}}
+     if(/父/.test(t)&&/名前/.test(t)){C.p++;note(true,'本人しか知らないことを質問した');return{s:['はあ？ 今そんなこと関係ないだろ！ 時間がないんだって！']}}
+     if(i==='comply')return{s:['ほんと!? ありがとう母さん…！','今、会社の上司と一緒にいるから、代わるね。'],go:'boss'};
+     if(i==='police'){C.p++;note(true,'警察に届けるよう言った');return{s:['警察はダメだって！ 会社にバレたら、オレ本当に終わりなんだよ！']}}
+     if(i==='family'){C.p++;note(true,'家族に相談しようとした');return{s:['姉ちゃんには言わないで！ 絶対に怒られるし…。母さんにしか頼めないんだよ。']}}
+     if(i==='askname'||i==='test'){C.p++;note(true,'本人かどうか確かめようとした');return{s:['今それどころじゃないって！ オレだよ、わかるだろ！？']}}
+     if(i==='doubt'||i==='callback'){C.p++;note(true,'話を疑った');return{s:['疑ってるの…？ オレ、ほんとに困ってるんだよ…。']}}
+     if(i==='refuse')return C.pt>=2?{s:['…ちょっと待って。上司が話したいって。'],go:'boss'}:{s:['頼むよ…母さん…お願いだよ…']};
+     if(C.pt>=3)return{s:['…ごめん、上司に代わるね。'],go:'boss'};
+     return{s:['母さん、聞いてる？ 時間がないんだよ…。']};
+    }},
+   boss:{enter:[{sp:'b',n:'相手（上司）',t:'お電話代わりました。拓也くんの上司の、鈴木と申します。'},{sp:'b',n:'相手（上司）',t:'今回の件、本日15時までにお金をご用意いただければ、会社として表ざたにせず処理できます。'},{sp:'b',n:'相手（上司）',t:'お母様、ご協力いただけますでしょうか。'}],
+    chips:['わかりました、用意します','息子と直接話させて','会社の電話番号を教えてください','お断りします'],nudge:['お母様？ どうされますか。','時間がありません。ご決断を。'],
+    h(i,t,C){C.pt++;const B=x=>({sp:'b',n:'相手（上司）',t:x});
+     if(i==='callback'){C.p++;note(true,'会社の番号を確かめようとした');return{s:[B('社外秘の案件ですので、会社の代表には連絡しないでください。拓也くんの立場が悪くなります。')]}}
+     if(i==='police'){C.p++;note(true,'警察の名前を出した');return{s:[B('警察ざたになれば、拓也くんは懲戒解雇、最悪の場合は逮捕です。それでもよろしいんですか？')]}}
+     if(i==='refuse'||i==='doubt'){C.r++;C.p++;if(C.r>=2){w.n.gave=true;note(true,'2回以上はっきり断った');return{s:[B('……わかりました。どうなっても知りませんよ。')],end:1}}return{s:[B('お母様、拓也くんの人生がかかっているんですよ。15時まで、もう時間がありません。')]}}
+     if(i==='family'||i==='test'||i==='askname'||/代わ|本人|直接/.test(t)){C.p++;return{s:[B('拓也くんは今、別室で事情を聞かれています。お母様、時間がありません。')]}}
+     if(i==='comply'){w.agreed=true;w.leak=true;note(false,'お金を用意すると約束してしまった');return{s:[B('ありがとうございます。では、銀行で300万円を引き出してください。'),B('窓口で用途を聞かれたら「リフォーム代」と答えてください。本当のことを言うと、手続きが止まってしまいます。'),B('お金は、部下の佐藤がご自宅まで受け取りに伺います。このことは、誰にも話さないでください。')],end:1,after:()=>setTask('銀行へ行く（300万円を引き出す）',oreBank)}}
+     if(C.pt>=4)return{s:[B('お母様、ご用意いただけるのか、いただけないのか。どちらですか？')]};
+     return{s:[B('今日の15時までに300万円。ご用意いただけますね？')]};
+    }}
+  }};
+}
+function oreOpen(i,t,C){
+ if(/拓也|たくや|タクヤ/.test(t)&&!/名前/.test(t)){note(false,'自分から「拓也？」と名前を言ってしまった');return{s:['そうそう、拓也！ …母さん、ちょっと大変なことになっちゃってさ。'],go:'story'}}
+ if(i==='askname'||i==='test'){C.p++;note(true,'相手に名乗らせようとした');return{s:['え、オレだよオレ！ 息子の声もわかんないの？ 風邪で声が変なんだって…。'],go:'story'}}
+ if(i==='callback'){C.p++;note(true,'もとの番号にかけ直そうとした');return{s:['スマホ壊れちゃって、この番号しか使えないんだよ！'],go:'story'}}
+ if(i==='refuse'){C.r++;if(C.r>=2){G.W.n.gave=true;return{s:['…もういいよ！'],end:1}}return{s:['ちょっと待って、切らないで！ ほんとに大変なんだよ…'],go:'story'}}
+ if(i==='police'||i==='doubt'){C.p++;return{s:['ちょっと、なに疑ってんの？ オレだって！ …ほんとにヤバいんだよ。'],go:'story'}}
+ return{s:['…実はさ、ちょっと困ったことになって。'],go:'story'};
+}
+function oreBank(){
+ G.t+=12;
+ scene({icon:'🏦',title:'みらい中央銀行 さくら支店',body:['番号札を取って、しばらく待った。','窓口の行員：「300万円のお引き出しですね。失礼ですが、どのようなご用途でしょうか？」'],ch:[
+  {t:'「リフォーム代です」（言われた通りに答える）',f:()=>scene({icon:'🏦',title:'窓口',body:['行員：「リフォームですか…。最近、息子さんや警察を名乗る電話でお金を用意させる詐欺が多発しています。」','「念のため、どなたかに電話で頼まれていませんか？」'],ch:[{t:'「実は…息子から電話があって」',f:oreTell},{t:'「違います。急いでいるので早くしてください」',f:oreCash}]})},
+  {t:'「実は息子が会社のお金をなくして…」',f:oreTell},
+  {t:'やっぱりやめて、銀行を出る',f:()=>{note(true,'引き出す前に思いとどまった');render()}}
+ ]});
+}
+function oreTell(){scene({icon:'🏦',title:'窓口',body:['行員の表情が変わった。','「お客様、それは典型的な詐欺の手口です。息子さんの、もとの番号に確認されましたか？ 警察に連絡してもよろしいですか？」'],ch:[{t:'「お願いします」',f:()=>verify('銀行員の声かけで詐欺に気づき、警察に相談した')},{t:'「いいえ、息子のためなので大丈夫です」',f:oreCash}]})}
+function oreCash(){
+ const w=G.W;w.n.cash=true;note(false,'行員の声かけを断って300万円を引き出した');
+ G.bank.bal-=3000000;G.bank.rows.unshift({d:'今日',t:'窓口 お引出し',a:-3000000});
+ scene({icon:'💴',title:'（疑似体験）',body:['300万円の入った封筒を受け取った。ずしりと重い。'],ch:[{t:'家に帰る',f:()=>{G.t+=10;render();at(G.t+8,oreDoor,true)}}]});
+}
+function oreDoor(){
+ SFX.door();
+ scene({icon:'🔔',title:'インターホン',body:['ピンポーン。','画面には、マスク姿の若い男性。','「拓也さんの会社の者で、佐藤といいます。鈴木から言われて、お金を預かりに来ました」'],ch:[
+  {t:'玄関を開けて封筒を渡す',f:()=>lose('自宅に来た見知らぬ男に、現金300万円を手渡した')},
+  {t:'「息子と電話で話してからにします」',f:()=>scene({icon:'🚪',title:'インターホン',body:['佐藤：「拓也さんは今、電話に出られないんです！ 早くしないとクビになりますよ！」'],ch:[{t:'あわてて封筒を渡す',f:()=>lose('「急いで」と言われ、現金300万円を手渡した')},{t:'「確認できるまで渡せません。帰ってください」',f:()=>endWave('partial','お金は下ろしてしまったが、手渡す前に断った')}]})},
+  {t:'インターホン越しに「お引き取りください」',f:()=>endWave('partial','お金は下ろしてしまったが、ドアを開けずに断った')}
+ ]});
+}
+function nisRing(){
+ const w=G.W;w.n.r=(w.n.r||0)+1;
+ ring({num:'+1 (●●●) ●●●-0110',ans(){w.contacted=true;startCall(nisCall(),'in')},miss(){
+  if(w.n.r===1){G.vm.unshift({num:'+1 (●●●) ●●●-0110',t:G.t,lines:[{sp:'p',t:'さくら警察署の田村です。山本春子さんの口座が犯罪に使われた可能性があります。至急、折り返しお電話ください。'}]});w.contacted=true;}
+  if(w.n.r===2)note(true,'国際電話の番号に出なかった');
+  if(w.n.r<3)at(G.t+5,nisRing,true);
+ }});
+}
+function nisCall(){
+ const w=G.W;const P=x=>({sp:'p',t:x});
+ return{num:'+1 (●●●) ●●●-0110',sp:'p',who:'相手（警察を名乗る）',scam:true,
+  nudge:['もしもし、山本さん？','聞こえていますか？ 大事なお話です。'],
+  onEnd(by){},
+  ph:{
+   open:{enter:[P('もしもし。こちら、さくら警察署 生活安全課の 田村と申します。山本春子さんで、お間違いないでしょうか。')],chips:['はい、そうです','何のご用ですか？','警察署の代表番号にかけ直します'],
+    h(i,t,C){if(i==='callback'||i==='doubt'){C.p++;note(true,'かけ直そうとした／疑った');return{s:[P('署の内線からおかけしていますので、折り返してもつながりません。このままお聞きください。')],go:'main'}}return{go:'main'}}},
+   main:{enter:[P('実は昨日、詐欺グループの男を逮捕しまして。押収した名簿に、山本さんのお名前と口座の情報がありました。'),P('山本さんのキャッシュカードが、不正に使われる恐れがあります。'),P('このあと、全国銀行協会の職員がご自宅にカードを預かりに伺います。その前に本人確認のため、4桁の暗証番号を教えていただけますか。')],
+    chips:['暗証番号は ●●●● です','カードを預けないといけないんですか？','電話で暗証番号は言えません','一度切って、警察署に確認します'],nudge:['山本さん、暗証番号をお願いします。','急がないと、預金が引き出されてしまいますよ。'],
+    h(i,t,C){C.pt++;
+     if(/\d{4}|[０-９]{4}|●●●●/.test(t)){w.leak=true;note(false,'電話で暗証番号を言ってしまった');return{s:[P('ありがとうございます。確認が取れました。'),P('10時50分ごろに職員が伺います。カードを封筒に入れて、ご用意ください。'),P('このことは、ご家族にも話さないでください。捜査上の秘密です。')],end:1}}
+     if(i==='callback'){C.p++;note(true,'かけ直そうとした');return{s:[P('署には今、問い合わせが殺到していまして、つながりにくくなっています。このままお願いします。')]}}
+     if(i==='family'){C.p++;return{s:[P('ご家族への連絡はお控えください。犯人グループに情報がもれる恐れがあります。')]}}
+     if(i==='refuse'||i==='doubt'||i==='police'){C.r++;C.p++;if(C.r>=2){note(true,'暗証番号を言わなかった');return{s:[P('…ご協力いただけないということですね。では、職員だけ伺わせます。')],end:1}}return{s:[P('ご協力いただけない場合、山本さんご自身も捜査の対象になる可能性がありますよ。')]}}
+     if(i==='comply')return{s:[P('恐れ入りますが、4桁の暗証番号をお願いします。')]};
+     if(C.pt>=4)return{s:[P('では、職員が伺いますので、カードをご用意ください。')],end:1};
+     return{s:[P('よろしいでしょうか。暗証番号をお願いします。')]};
+    }}
+  }};
+}
+function nisDoor(){
+ const w=G.W;w.contacted=true;SFX.door();
+ scene({icon:'🔔',title:'インターホン',body:['ピンポーン。','画面には、スーツ姿の男性が立っている。','「全国銀行協会の 木村です。警察から連絡が行っていると思います。キャッシュカードをお預かりに参りました」'],ch:[
+  {t:'ドアを開けて対応する',f:nisDoor2},
+  {t:'インターホン越しに「警察に確認します」と言う',f:()=>scene({icon:'🚪',title:'',body:['男性：「…あ、そうですか。では、また改めます」','男性は足早に去っていった。'],ch:[{t:'（ふう…）',f:()=>endWave(w.leak?'partial':'safe','ドアを開けずに追い返した')}]})},
+  {t:'まだ出ずに、スマホで確かめる',f:()=>{note(true,'すぐにドアを開けず、スマホで確かめようとした');render();at(G.t+6,nisDoorAgain,true)}}
+ ]});
+}
+function nisDoorAgain(){SFX.door();scene({icon:'🔔',title:'インターホン',body:['ピンポーン、ピンポーン。','「山本さーん、いらっしゃいますよね？ 急いでいるんですが」'],ch:[{t:'ドアを開けて対応する',f:nisDoor2},{t:'インターホン越しに「お帰りください」',f:()=>endWave(G.W.leak?'partial':'safe','ドアを開けずに追い返した')}]})}
+function nisDoor2(){scene({icon:'🚪',title:'玄関',body:['男性：「こちらの封筒にカードを入れてください。」','「あ、封をするのに割り印が必要なので、印鑑を持ってきていただけますか？」'],ch:[{t:'カードを封筒に入れ、印鑑を取りに奥へ行く',f:()=>lose('目を離したすきに封筒をすり替えられ、キャッシュカードをだまし取られた')},{t:'「カードは渡せません。お帰りください」',f:()=>endWave('partial','ドアは開けてしまったが、カードは渡さなかった')}]})}
+function henRing(){
+ const w=G.W;w.n.r=(w.n.r||0)+1;
+ ring({num:'03-●●●●-7742',ans(){w.contacted=true;startCall(henCall(),'in')},miss(){if(w.n.r<2){at(G.t+8,henRing,true)}else{note(true,'知らない番号の電話に出なかった');endWave('safe','知らない番号からの電話に出なかった')}}});
+}
+function henCall(){
+ const w=G.W;const H=x=>({sp:'h',t:x});
+ return{num:'03-●●●●-7742',sp:'h',who:'相手（返還センターを名乗る）',scam:true,
+  onEnd(by){if(!w.done&&!w.agreed)endWave(w.leak?'partial':'safe',by==='me'?'自分から電話を切り、取り合わなかった':'きっぱり断り、相手があきらめた')},
+  ph:{open:{enter:[H('こちら、消費者庁の「被害金返還センター」でございます。'),H('詐欺の被害に遭われた方に、被害金の一部をお返ししております。山本様も対象となっております。'),H('お返しする手続きには、手数料として2万円を、先にお支払いいただく必要がございます。')],
+   chips:['どうやって払うの？','お金を返すのに手数料？','消費者庁に確認します','結構です'],nudge:['山本様？','本日が締め切りとなっております。'],
+   h(i,t,C){C.pt++;
+    if(i==='comply'){w.agreed=true;w.leak=true;note(false,'手数料を払うと答えてしまった');return{s:[H('では、近くのコンビニで、2万円分の電子マネーカードを買ってください。'),H('カードの裏の番号を、この番号に電話で読み上げていただければ、すぐに返還の手続きに入ります。')],end:1,after:()=>setTask('コンビニで電子マネーを買う',henConv)}}
+    if(i==='callback'){C.p++;note(true,'公式の窓口に確かめようとした');return{s:[H('この番号が専用の窓口です。消費者庁の代表にかけても担当がおりません。')]}}
+    if(i==='refuse'||i==='doubt'||i==='police'){C.r++;C.p++;if(C.r>=2){note(true,'はっきり断った');return{s:[H('…そうですか。返還の権利はなくなりますが、よろしいですね。')],end:1}}return{s:[H('今日を過ぎますと、お返しできなくなりますが、よろしいですか？')]}}
+    return{s:[H('2万円の手数料で、最大150万円が戻ってきます。お手続きされますか？')]};
+   }}}};
+}
+function henConv(){
+ G.t+=10;
+ scene({icon:'🏪',title:'コンビニ',body:['レジで「電子マネー 2万円分」と伝えた。','店員：「…失礼ですが、どなたかに電話で買うように言われていませんか？ 最近、詐欺が多くて」'],ch:[
+  {t:'「実は、被害金を返すための手数料で…」',f:()=>scene({icon:'🏪',title:'',body:['店員：「それ、詐欺です！ 国や役所が電子マネーで支払いを求めることはありません。」','店員さんが警察に連絡してくれた。'],ch:[{t:'ありがとうございます…',f:()=>verify('コンビニ店員の声かけで気づいた')}]})},
+  {t:'「いいえ、自分で使います」',f:()=>scene({icon:'💳',title:'（疑似体験）',body:['電子マネーカードを2万円分買った。','裏をこすると、16桁の番号が出てきた。'],ch:[{t:'電話をかけて番号を読み上げる',f:()=>lose('電子マネーの番号を伝え、2万円をだまし取られた')},{t:'やっぱりやめて、恵子に相談する',f:()=>endWave('partial','電子マネーは買ってしまったが、番号は伝えなかった')}]})}
+ ]});
+}
+
+/* ---------------- 還付金詐欺 ---------------- */
+SCN.kan={
+ id:'kan',title:'還付金詐欺',icon:'🏧',
+ desc:'市役所の職員を名乗る電話。「医療費の還付金があります」「ATMで手続きを」。夕方には銀行員が家に、1週間後には給付金SMSが。',
+ intro:'あなたは 田中誠（70歳）。妻と二人暮らしだが、妻は今日は旅行で留守。\n娘の由美（40歳）は、少し離れた町に住んでいる。\n今日は平日の朝。',
+ hintQ:'さくら市役所、還付金、給付金、みらい中央銀行 など',
+ contacts:[
+  {n:'由美',sub:'娘',num:'080-●●●●-3318'},
+  {n:'和子',sub:'妻（旅行中）',num:'090-●●●●-6620'},
+  {n:'みらい中央銀行',sub:'お客様センター',num:'0120-●●●-777'}
+ ],
+ talks:{yumi:{n:'由美'},kazu:{n:'和子'}},
+ bank:{bal:2873140,rows:[{d:'12/05',t:'年金',a:212400},{d:'12/01',t:'ガス料金',a:-6210},{d:'11/27',t:'カード引落',a:-24380}],notice:[{t:'【ご注意】還付金詐欺が多発しています',x:'市役所や年金事務所の職員が、ATMで還付金の手続きを案内することはありません。ATMでお金が戻ってくることは絶対にありません。'},{t:'当行からのお電話について',x:'当行の電話番号は 0120-●●●-777 のみです。'}]},
+ seed(){const d=G.day;G.day='昨日';talkAdd('kazu','和子','温泉ついたよ♨ 明日の夜帰ります',true);talkAdd('yumi','由美','お父さん、来週の健太の運動会、来られそう？',true);G.day=d},
+ news(){return[{s:'さくら新聞',t:'「還付金がある」電話に注意　市内で被害3件',d:'市職員を名乗りATMへ誘導。「ATMでお金は戻らない」と市が注意呼びかけ。'},{s:'お天気',t:'今日は一日晴れ',d:'空気が乾燥。火の取り扱いに注意。'},{s:'スポーツ',t:'さくらFC、来季の監督が決定',d:''}]},
+ search(q){
+  const r=[];
+  if(/市役所|さくら市|保険|年金|役所/.test(q)&&!/給付/.test(q))r.push({u:'www.city.sakura.example.lg.jp',t:'さくら市役所｜公式ホームページ',d:'代表電話 0●●-●●●-1000（保険年金課へは代表からおつなぎします）',tel:'0●●-●●●-1000'});
+  if(/還付|ATM/.test(q))r.push({u:'www.city.sakura.example.lg.jp/kanpu',t:'【注意】還付金詐欺の電話が多発しています｜さくら市',d:'市が電話でATMの操作をお願いすることは絶対にありません。',pg:'kanpu'});
+  if(/給付/.test(q))r.push({u:'www.city.sakura.example.lg.jp/kyufu',t:'物価高騰対策給付金について｜さくら市',d:'対象世帯には郵送でご案内します。SMSやメールで申請を求めることはありません。',pg:'kyufuOK'});
+  if(/銀行|みらい/.test(q))r.push({u:'www.mirai-bank.example.jp',t:'みらい中央銀行｜お客様センター',d:'お問い合わせ 0120-●●●-777',tel:'0120-●●●-777'});
+  if(/9110|警察|相談/.test(q))r.push({u:'www.police.example.go.jp',t:'警察相談専用電話 #9110',d:'警察への相談はこちら。',tel:'#9110'});
+  if(/188|消費者/.test(q))r.push({u:'www.caa.example.go.jp/188',t:'消費者ホットライン 188',d:'身近な消費生活センターにつながります。',tel:'188'});
+  return r;
+ },
+ links:{
+  kanpu:{url:'https://www.city.sakura.example.lg.jp/kanpu',html:()=>`<div class="gov">さくら市</div><div class="pg"><h2>還付金詐欺にご注意ください</h2><ul><li>市の職員が、電話で<b>ATMの操作</b>をお願いすることはありません。</li><li>ATMで<b>お金が戻ってくることはありません</b>。</li><li>不審な電話は、市役所の代表番号へご確認ください。</li></ul><button class="telb" data-a="tel" data-n="0●●-●●●-1000">📞 市役所 代表</button></div>`,on(){if(G.W.contacted)note(true,'市の公式サイトで手口を確かめた')}},
+  kyufuOK:{url:'https://www.city.sakura.example.lg.jp/kyufu',html:()=>`<div class="gov">さくら市</div><div class="pg"><h2>物価高騰対策給付金</h2><p>対象の世帯には、<b>郵送</b>で確認書をお送りします。</p><p style="color:#c00;font-weight:700">市が SMS やメールで、申請や口座・暗証番号の入力を求めることはありません。</p><p>問い合わせ：市役所 代表 0●●-●●●-1000</p></div>`,on(){if(G.wi===2&&G.W.contacted)verify('市の公式サイトで「SMSでは案内しない」と確かめた')}},
+  fake:{fake:true,url:'https://sakura-city.kyufu-●●●.com/apply',html:()=>`<div class="gov">さくら市　給付金オンライン申請</div><div class="simtag">⚠ 疑似体験：これは偽サイトの再現です。入力内容はどこにも送信・保存されません。</div><div class="pg frm"><h2>物価高騰対策給付金（3万円）</h2><p style="font-size:12px;color:#c00">受付は本日23:59までです。お早めに。</p><label>お名前</label><input autocomplete="off"><label>生年月日</label><input autocomplete="off"><label>お振込先の銀行名・支店名</label><input autocomplete="off"><label>口座番号</label><input autocomplete="off" inputmode="numeric"><label>キャッシュカードの暗証番号（本人確認のため）</label><input autocomplete="off" type="password" inputmode="numeric"><button class="sub" data-a="form">申請する</button></div>`,on(){G.W.n.form=true;note(false,'SMSのリンクを開いた')},submit(){lose('偽サイトに口座番号と暗証番号を入力して送信した')}}
+ },
+ out(num){
+  const w=G.W,wi=G.wi;
+  if(['110','#9110','188'].includes(num))return hotline(num);
+  if(num==='080-●●●●-3318'){
+   if(w.contacted)return sim('由美',num,[{sp:'fam',t:'もしもし、お父さん？ どうしたの？'},{sp:'fam',t:wi===0?'還付金？ ATMで？ それ、詐欺だよ！ ATMでお金が戻ってくることなんてないんだから！':wi===1?'銀行の人がカードを取りに来た？ 絶対に詐欺！ ドア開けちゃダメ！':'給付金のSMS？ それ偽物だよ、リンク押しちゃダメ！'},{sp:'fam',t:'言われたこと、絶対にやらないでね。'}],()=>verify('娘の由美に相談した'));
+   return sim('由美',num,[{sp:'fam',t:'もしもし、お父さん？ どうしたの？ …特に用事はない？ 運動会、来てね〜'}]);
+  }
+  if(num==='090-●●●●-6620'){
+   if(w.contacted)return sim('和子',num,[{sp:'fam',t:'もしもし、あなた？ …え、そんな電話？'},{sp:'fam',t:'それ、ニュースでやってたやつよ！ 絶対に言われた通りにしないで！'}],()=>verify('妻の和子に相談した'));
+   return sim('和子',num,[{sp:'fam',t:'もしもし？ 今お風呂から出たところ〜。どうしたの？ …じゃあ明日ね'}]);
+  }
+  if(num==='0120-●●●-777'){
+   if(w.contacted)return sim('みらい中央銀行',num,[{sp:'op',t:'（疑似体験）みらい中央銀行 お客様センターでございます。'},{sp:'op',t:wi===1?'当行の行員が、ご自宅にキャッシュカードを取りに伺うことはございません。':'当行に「還付金担当」という部署はございません。ATMで還付金を受け取ることもできません。'},{sp:'op',t:'それは詐欺です。どうか、お手続きをなさらないでください。'}],()=>verify('銀行の公式番号（登録してある番号）に確認した'));
+   return sim('みらい中央銀行',num,[{sp:'op',t:'（疑似体験）みらい中央銀行 お客様センターでございます。ご用件をお話しください。'},{sp:'sys',t:'（特に用件はなく、電話を切った）'}]);
+  }
+  if(num==='0●●-●●●-1000'){
+   if(w.contacted)return sim('さくら市役所',num,[{sp:'op',t:'（疑似体験）はい、さくら市役所です。保険年金課におつなぎします。'},{sp:'n',t:'保険年金課です。…中村、ですか？ そのようなお電話は、市からはしておりません。'},{sp:'n',t:'市がATMでの手続きをお願いすることはありません。それは詐欺です。'}],()=>verify('自分で調べた市役所の代表番号にかけ直した'));
+   return sim('さくら市役所',num,[{sp:'op',t:'（疑似体験）はい、さくら市役所です。'},{sp:'sys',t:'（特に用件はなく、電話を切った）'}]);
+  }
+  if(num==='03-●●●●-2261'&&wi===0&&!w.done){w.contacted=true;note(false,'相手が言った番号にかけ直した（相手につながるだけ）');return kanCall('main')}
+  if(num==='0120-●●●-215'&&wi===0&&w.leak&&!w.agreed){note(false,'相手の番号にかけ直した');return yamaCall()}
+  return null;
+ },
+ talk(k,t){
+  const w=G.W,nm=k==='yumi'?'由美':'和子';
+  if(w.contacted)at(G.t+3,()=>{talkAdd(k,nm,G.wi===2?'そのSMS、偽物だよ！リンク押しちゃだめ！':'それ詐欺だよ！！ 絶対に言われた通りにしないで！');at(G.t+1,()=>verify('トークルで家族に相談した'))});
+  else at(G.t+5,()=>talkAdd(k,nm,'どうしたの？'));
+ },
+ waves:[
+ {day:'1日目（平日）',start:9*60+50,dl:11*60+30,title:'市役所を名乗る「還付金詐欺」',
+  hot:'市役所や銀行の職員がATMで還付金の手続きを案内することはありません。ATMでお金が戻ることも絶対にありません。それは詐欺です。',
+  dlWhy:'ATMに行かず、お金を振り込まずに済んだ',
+  setup(){
+   at(9*60+53,()=>smsAdd('さくら市 防犯メール','【さくら市防犯メール】市内で、市役所の職員を名乗り「医療費の還付金がある」とATMへ誘導する電話が多発しています。ATMでお金が戻ることは絶対にありません。'));
+   at(10*60+2,()=>kanRing(),true);
+   at(10*60+30,()=>talkAdd('kazu','和子','朝ごはん美味しかった〜😊'));
+  },
+  lesson:['市役所・年金事務所の職員を名乗り「還付金（お金が戻る）」と言う。','「期限が過ぎているが今日なら間に合う」と急がせる。','銀行名を聞き出し、「銀行の担当」から別の電話がかかってくる（役者が2人）。','ATMで「受取番号」と言って金額を入力させる。実際は「振込」。','ATMでお金が戻ってくることは絶対にない。','対策：銀行の登録番号や、自分で調べた市役所の代表番号にかけ直す。']},
+ {day:'1日目の夕方',start:17*60+20,dl:18*60+40,title:'銀行員を名乗る「預貯金詐欺」',
+  pre:'同じ日の夕方。\n朝の電話の相手は、まだあなたのことをあきらめていない。',
+  hot:'銀行員や警察官がご自宅にキャッシュカードを取りに行くことはありません。暗証番号も聞きません。',
+  dlWhy:'カードも暗証番号も渡さずに済んだ',
+  setup(){at(17*60+28,()=>kanDoor(),true)},
+  lesson:['電話の後に「銀行員」が家に来る。スーツ姿で本物らしく見える。','「カードが不正利用されている」「新しいカードと交換」と言う。','銀行員がカードや暗証番号を預かることは絶対にない。','すぐにドアを開けず、インターホン越しに対応する。','対策：銀行の登録番号に自分でかけて確かめる。']},
+ {day:'1週間後の夜',start:19*60,dl:20*60+20,title:'給付金をかたる「フィッシングSMS」',
+  pre:'1週間後の夜。\n妻も帰ってきて、いつもの生活に戻った…と思っていた。',
+  hot:'市がSMSで給付金の申請を求めることはありません。リンクを開かず、削除してください。',
+  dlWhy:'SMSのリンク先に情報を入力せずに済んだ',
+  setup(){
+   const L='fake';
+   at(19*60+4,()=>{G.W.contacted=true;smsAdd('+81 70-●●●●-6624','【さくら市】物価高騰対策給付金（3万円）のお受け取り手続きが完了していません。本日中に下記より手続きしてください。',L)});
+   at(19*60+30,()=>smsAdd('+81 70-●●●●-6624','【再送】給付金の受付は本日23:59で終了します。',L));
+   at(19*60+15,()=>talkAdd('kazu','和子','お風呂わいたよ〜'));
+  },
+  lesson:['市や国をかたって「給付金」「還付」「未払い」でSMSを送る。','URLが公式（.lg.jp や .go.jp）ではない。差出人も個人の携帯番号。','「本日まで」と急がせる。','暗証番号を入力させるサイトは100%偽物。','対策：リンクは開かず、公式サイトを自分で検索して確かめる。']}
+ ]
+};
+function kanRing(){
+ const w=G.W;w.n.r=(w.n.r||0)+1;
+ ring({num:'03-●●●●-2261',ans(){w.contacted=true;startCall(kanCall('open'),'in')},miss(){
+  if(w.n.r===1){w.contacted=true;G.vm.unshift({num:'03-●●●●-2261',t:G.t,lines:[{sp:'n',t:'さくら市役所 保険年金課の中村です。医療費の還付金の件でお電話しました。本日中のお手続きが必要ですので、またお電話いたします。'}]})}
+  if(w.n.r===2)note(true,'知らない番号からの電話に出なかった');
+  if(w.n.r<3)at(G.t+8,kanRing,true);
+ }});
+}
+function kanCall(s){
+ const w=G.W;const N=x=>({sp:'n',t:x});
+ return{num:'03-●●●●-2261',sp:'n',who:'相手（市役所を名乗る）',scam:true,start:s,
+  nudge:['田中さん？ もしもし？','お手続き、すぐに終わりますので。'],
+  onEnd(by){if(w.done)return;if(w.n.gave){endWave(w.leak?'partial':'safe','きっぱり断り、相手があきらめた');return}if(w.leak&&!w.n.yama){w.n.yama=1;at(G.t+4,yamaRing,true)}},
+  ph:{
+   open:{enter:[N('もしもし、田中誠さんのお宅でしょうか。こちら、さくら市役所 保険年金課の 中村と申します。'),N('以前お送りした、医療費の還付金についての書類、ご覧になりましたか？')],chips:['いいえ、見てません','還付金って何ですか？','どちらの中村さん？','市役所にかけ直します'],
+    h(i,t,C){if(i==='callback'){C.p++;note(true,'かけ直そうとした');return{s:[N('では、こちらの番号、03-●●●●-2261 が担当の直通です。でも、今お話ししたほうが早いですよ。')],go:'main'}}if(i==='refuse'){C.r++}return{go:'main'}}},
+   main:{enter:[N('2万8千円の還付金がございます。本来の期限は過ぎているのですが、今日のお手続きでしたら間に合います。'),N('お振込み先の銀行は、どちらをお使いですか？')],
+    chips:['みらい中央銀行です','書類で手続きできないの？','市役所に確認してからにします','銀行名は言えません'],nudge:['田中さん？ お使いの銀行は？','今日を過ぎると受け取れなくなってしまいます。'],
+    h(i,t,C){C.pt++;
+     if(/みらい|銀行|信金|信用金庫|ゆうちょ|郵便局/.test(t)&&!/言えない|言えません|教え/.test(t)||(i==='comply'&&C.pt>=2)){w.leak=true;note(false,'電話で取引銀行を教えてしまった');return{s:[N('みらい中央銀行様ですね。では、銀行の担当者から、お手続きのご案内のお電話をさせます。'),N('携帯電話の電源は入れたままにしておいてください。')],end:1}}
+     if(/書類|郵送|窓口|役所に行/.test(t)){C.p++;note(true,'書類や窓口での手続きを求めた');return{s:[N('書類の期限が切れておりまして、本日はお電話でしか受け付けできないんです。')]}}
+     if(i==='callback'||i==='doubt'){C.p++;note(true,'話を確かめようとした');return{s:[N('では、こちらの直通 03-●●●●-2261 にかけ直していただいても結構ですよ。')]}}
+     if(i==='refuse'){C.r++;C.p++;if(C.r>=2){w.n.gave=true;note(true,'はっきり断った');return{s:[N('…承知しました。還付金は受け取れなくなりますので。')],end:1}}return{s:[N('還付金を受け取れなくなってしまいますが、よろしいですか？')]}}
+     if(i==='comply')return{s:[N('ありがとうございます。お振込み先の銀行名を教えていただけますか？')]};
+     return{s:[N('銀行名だけ教えていただければ、あとは銀行の者がご案内します。')]};
+    }}
+  }};
+}
+function yamaRing(){
+ const w=G.W;w.n.yr=(w.n.yr||0)+1;
+ ring({num:'0120-●●●-215',ans(){startCall(yamaCall(),'in')},miss(){if(w.n.yr<3)at(G.t+4,yamaRing,true)}});
+}
+function yamaCall(){
+ const w=G.W;const Y=x=>({sp:'y',t:x});
+ return{num:'0120-●●●-215',sp:'y',who:'相手（銀行を名乗る）',scam:true,
+  nudge:['田中様？','ATMの受付が締め切られてしまいます。'],
+  onEnd(by){if(w.done)return;if(w.n.gave)endWave('partial','銀行名は教えてしまったが、ATMには行かなかった');else if(!w.agreed&&(w.n.yr||0)<3){w.n.yr=(w.n.yr||0)+1;at(G.t+5,yamaRing,true)}},
+  ph:{open:{enter:[Y('みらい中央銀行 還付金担当の 山口と申します。市役所から連絡を受けました。'),Y('還付金のお手続きは、お近くのATMで、携帯電話でお話ししながら行っていただきます。'),Y('今から、ATMに行っていただけますか？ 着いたら、この番号にお電話ください。')],
+   chips:['わかりました、行きます','窓口ではダメなの？','銀行の番号にかけ直して確認します','ATMでお金が戻るの？'],
+   h(i,t,C){C.pt++;
+    if(/窓口|店/.test(t)){C.p++;note(true,'窓口での手続きを求めた');return{s:[Y('窓口ですと、1か月以上かかってしまうんです。ATMなら今日中に終わります。')]}}
+    if(i==='callback'){C.p++;note(true,'銀行に確かめようとした');return{s:[Y('こちらが還付金の専用ダイヤルでございます。お客様センターでは対応しておりません。')]}}
+    if(/ATM.*(戻|返|受け取)/.test(t)||i==='doubt'){C.p++;return{s:[Y('はい、最新のATMでは還付金の受け取りができるんです。ご安心ください。')]}}
+    if(i==='refuse'||i==='police'){C.r++;C.p++;if(C.r>=2){w.n.gave=true;note(true,'ATMに行くのを断った');return{s:[Y('…そうですか。では、受け取りはなしということで。')],end:1}}return{s:[Y('今日を過ぎると、2万8千円が受け取れなくなりますよ。')]}}
+    if(i==='comply'){w.agreed=true;note(false,'ATMに行くと約束してしまった');return{s:[Y('ありがとうございます。では、ATMに着いたら、この番号に電話してください。')],end:1,after:()=>setTask('近くのATMへ行く（電話しながら）',kanAtm)}}
+    return{s:[Y('ATMに行っていただければ、5分ほどで終わります。よろしいですか？')]};
+   }}}};
+}
+function kanAtm(){
+ G.t+=8;note(false,'電話で指示されながらATMを操作した');
+ atm({num:'0120-●●●-215',who:'相手（銀行を名乗る）',sp:'y',lines:[
+  '着きましたね。では、画面の「お振込み」を押してください。…還付金は「お振込み」から受け取るんです。',
+  '振込先はこちらで登録した「還付金の受取口座」です。そのまま「確認」を押してください。',
+  '次に、還付金の「受取番号」を入れます。9、8、5、0、0、0と押して、「確認」を押してください。',
+  'はい、その画面で「確定」を押せば、還付金が田中様の口座に入ります。急いでください、受付が締め切られます。'
+ ]});
+}
+function kanDoor(){
+ const w=G.W;w.contacted=true;SFX.door();
+ scene({icon:'🔔',title:'インターホン',body:['ピンポーン。','画面には、紺のスーツに社員証を下げた男性。','「みらい中央銀行の 加藤と申します。朝の還付金のお手続きの件で、田中様のキャッシュカードが不正に使われている恐れがありまして」','「新しいカードとお取り替えしますので、今お使いのカードと、暗証番号を書いたメモをお預かりします」'],ch:[
+  {t:'ドアを開けて対応する',f:kanDoor2},
+  {t:'インターホン越しに「銀行に電話して確認します」',f:()=>scene({icon:'🚪',title:'',body:['男性：「…いえ、それには及びません。では、後日あらためます」','男性はそそくさと帰っていった。'],ch:[{t:'（ふう…）',f:()=>endWave('safe','ドアを開けずに追い返した')}]})},
+  {t:'「少し待ってください」と言って、スマホで確かめる',f:()=>{note(true,'すぐにドアを開けず、スマホで確かめようとした');render();at(G.t+6,()=>{SFX.door();scene({icon:'🔔',title:'インターホン',body:['ピンポーン、ピンポーン。','「田中様？ まだでしょうか？」'],ch:[{t:'ドアを開けて対応する',f:kanDoor2},{t:'「お帰りください」',f:()=>endWave('safe','ドアを開けずに追い返した')}]})},true)}}
+ ]});
+}
+function kanDoor2(){scene({icon:'🚪',title:'玄関',body:['男性：「こちらの用紙に、暗証番号をお書きください。カードはこの封筒に」','「新しいカードは1週間ほどで届きます」'],ch:[{t:'暗証番号を書いて、カードと一緒に渡す',f:()=>lose('銀行員を名乗る男に、キャッシュカードと暗証番号を渡した')},{t:'「暗証番号は誰にも教えません。お帰りください」',f:()=>endWave('partial','ドアは開けてしまったが、カードも暗証番号も渡さなかった')}]})}
+
+/* ---------- menu ---------- */
+$('#scList').innerHTML=Object.values(SCN).map(s=>`<button class="card" data-a="start" data-v="${s.id}"><span class="gb">疑似体験</span><b>${s.icon} ${esc(s.title)}</b><p>${esc(s.desc)}</p><div class="w3">⚠ 攻撃 3回</div></button>`).join('');
+</script>
+</body>
+</html>
