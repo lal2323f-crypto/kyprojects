@@ -1,4 +1,4 @@
-@page{size:A4;margin:11mm 12mm}
+@page{size:A4 landscape;margin:9mm 11mm}
 body{font-family:"IPAGothic",sans-serif;font-size:8.6pt;line-height:1.36;color:#111}
 h1{font-size:14pt;margin:0 0 2mm;border-bottom:2px solid #333;padding-bottom:1mm} h1 small{font-size:8.5pt;font-weight:normal}
 h2{font-size:10.5pt;margin:3mm 0 1mm;background:#e8eef6;padding:.8mm 2mm;border-left:4px solid #2a5d9f;break-after:avoid}
@@ -10,3 +10,5 @@ table{border-collapse:collapse;width:100%} td,th{border:1px solid #999;padding:.
 .ans{margin-top:3mm} b.k{color:#b00} ul{margin:0;padding-left:5mm} li{margin:.2mm 0}
 .a td:first-child{width:9%;text-align:center}
 .ans th,.ans td:nth-child(-n+3){white-space:nowrap;text-align:center}
+
+.pb:first-child{page-break-before:auto} .tw{gap:9mm} .tw .l{flex:1.1} .psg p{font-size:9.2pt;line-height:1.75}

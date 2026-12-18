@@ -37,5 +37,7 @@ def test(title,t,Q,pts):
     return f'<div class="pb"><h1>{title}　<small>― 調べ時間：25分、試験時間10分 ―</small></h1><div class="tw"><div class="l">{passage(t)}{"".join(Q[:4])}</div><div class="r">{"".join(Q[4:])}{table(pts)}<p style="margin-top:2mm">知識・理解　　／10　　思考・判断・表現　　／10　　合計　　／20</p></div></div></div>'
 memo=open('memo.html',encoding='utf-8').read(); ans=open('ans.html',encoding='utf-8').read()
 css=open('style.css',encoding='utf-8').read()
-html=f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>{css}</style></head><body>{memo}{test("英コⅢ 小テスト 模擬問題①","a",QA,PA)}{test("英コⅢ 小テスト 模擬問題②","b",QB,PB)}{ans}</body></html>'
-open('mock.html','w',encoding='utf-8').write(html)
+head=lambda extra:f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>{css}{extra}</style></head><body>'
+open('memo_out.html','w',encoding='utf-8').write(head('.memo{column-count:2;column-gap:7mm} .memo h2{margin-top:0} .memo table,.memo ul,.memo .note{break-inside:avoid;margin-bottom:2mm}')+'<div class="memo">'+memo+'</div></body></html>')
+mock=test("英コⅢ 小テスト 模擬問題①","a",QA,PA)+test("英コⅢ 小テスト 模擬問題②","b",QB,PB)+ans
+open('mock_out.html','w',encoding='utf-8').write(head('')+mock.replace('<div class="pb">','<div class="pb">',)+'</body></html>')
