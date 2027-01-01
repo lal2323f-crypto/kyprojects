@@ -83,7 +83,7 @@ th:first-child{width:5.9em;padding-left:0;color:var(--sub);font-weight:400;text-
 .pt.bad{background:#fbe2df;color:var(--ng)}
 .sum th,.sum td{border-top:2px solid var(--ink);font-weight:700;color:var(--ink)}
 .sum td{font:700 21px/1.3 var(--num)}
-.rec td{font:700 34px/1.2 var(--num);padding:12px 4px;vertical-align:middle;font-variant-numeric:tabular-nums}
+.rec td{white-space:nowrap;font:700 clamp(20px,7.4vw,34px)/1.2 var(--num);padding:12px 4px;vertical-align:middle;font-variant-numeric:tabular-nums}
 .rec thead th{width:auto;text-align:center;font-size:16px}
 .rec tbody th{width:6em;font-size:15px;color:var(--ink);font-weight:700;vertical-align:middle}.rec small{color:var(--sub);font-weight:400;font-size:13px}
 .rec.wide thead th:first-child{width:6em}
@@ -407,10 +407,12 @@ function openPdf(){
   window.open(pdfUrl,'_blank');
   e.innerHTML=`開かないときは <a href="${pdfUrl}" download="B.PREMIER予想_${day}.pdf">PDFを保存</a> を押してください。`;
 }
+// トータルは BASE（2027年1月より前の分）に、CLOSED に入れた月の点数を足したもの。月が終わり、2人の指示があってから '2027-01' のように足す
+const BASE={yoshihiro:0,kyohei:2180},CLOSED=[];
 function record(){ // 成績：トータルと月ごと
-  const line=(n,list)=>{const t=IDS.map(w=>total(w,list)),top=Math.max(...t);return `<tr><th>${n}<br><small>${list.filter(g=>dayDone(g.day)).length}試合分</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
+  const line=(n,list,all)=>{const t=IDS.map(w=>total(w,list)+(all?BASE[w]:0)),top=Math.max(...t);return `<tr><th>${n}<br><small>${all?'月末に反映':list.filter(g=>dayDone(g.day)).length+'試合分'}</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
   const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
-  return `<section><h2>成績</h2><table class="rec wide"><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">全試合の結果がそろった日だけを足しています。</p></section>
+  return `<section><h2>成績</h2><table class="rec wide"><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES.filter(g=>CLOSED.includes(g.day.slice(0,7))),true)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">月の点数は、全試合の結果がそろった日から足していきます。トータルには、その月が全部終わってから反映します。</p></section>
   <section><h2>採点のルール</h2><ul><li>勝者：100点</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
