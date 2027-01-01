@@ -40,6 +40,8 @@ table{width:100%;border-collapse:collapse;margin-top:12px;table-layout:fixed;fon
 th,td{border-top:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
 th:first-child{width:5.6em;color:var(--sub);font-weight:400}
 .hit{color:var(--ok);font-weight:700}
+.sum th,.sum td{font-weight:700;color:var(--ink);font-size:16px}
+.rec td{font-size:20px;font-weight:700}.rec tbody th{width:auto;font-size:15px;color:var(--ink)}
 details{margin-top:12px;border-top:1px solid var(--line)}
 summary{min-height:46px;padding:10px 0;font-weight:700;cursor:pointer}
 .share{display:grid;gap:8px}
@@ -53,8 +55,8 @@ ul{margin:0;padding-left:1.2em}
 #days button{flex:0 0 auto;width:auto;min-width:64px;min-height:48px;padding:4px 10px;line-height:1.25;border-color:var(--line)}
 #days button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 #days small{display:block;font-size:12px;font-weight:400}
-nav{background:var(--ink);display:grid;grid-template-columns:repeat(3,1fr)}
-nav button{border:0;border-radius:0;background:none;color:#fff;min-height:54px;padding:6px 2px;border-bottom:5px solid transparent}
+nav{background:var(--ink);display:grid;grid-template-columns:repeat(4,auto)}
+nav button{border:0;border-radius:0;background:none;color:#fff;min-height:54px;padding:6px 2px;font-size:15px;white-space:nowrap;border-bottom:5px solid transparent}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);border-bottom-color:var(--hot)}
 nav small{display:block;font-size:12px;font-weight:400;line-height:1.2}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.who button{min-height:84px;font-size:20px}
@@ -217,10 +219,18 @@ async function sync(){ // 相手の予想は、開始時刻を過ぎるまで画
 }
 const NET='通信できませんでした。電波を確かめて、もう一度試してください。';
 
-function hits(p,r){ // どれが当たったかだけ。点数はルールが決まってから
-  if(!p||!r)return{};
-  return{w:p.w===(r.h>r.a?'h':'a'),m:p.m===Math.abs(r.h-r.a),s:!!p.s&&r.s.some(x=>norm(x)===norm(p.s)),p:p.p===r.p};
+// 採点（2027-01-01に決めたルール）。最大得点者が0点のときの-100点と、日ごとの特別ルールはまだ入れていない
+function score(p,r){
+  const o={w:0,m:0,s:0,p:0,sum:0};if(!p||!r)return o;
+  const gap=Math.abs(r.h-r.a),near=(a,b)=>Math.abs(a-b)<=3;
+  if(p.w===(r.h>r.a?'h':'a')){ // 得点差は勝者が当たったときだけ。予想が20点差以上なら、予想の十の位を掛ける
+    o.w=100;const x=p.m>=20?Math.floor(p.m/10):1;
+    if(p.m)o.m=(p.m===gap?100:near(p.m,gap)?10:0)*x}
+  if(p.s&&r.s.some(x=>norm(x)===norm(p.s))){ // その点数は最大得点者が当たったときだけ。同点ならだれでも当たり
+    o.s=30;if(p.p)o.p=p.p===r.p?100:near(p.p,r.p)?10:0}
+  o.sum=o.w+o.m+o.s+o.p;return o;
 }
+const total=(w,list)=>list.reduce((t,g)=>t+score(open[g.id]?.[w],res[g.id]).sum,0);
 const roster=t=>TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
 function picker(g,id,val,first){
   const all=[g.h,g.a].flatMap(roster).map(x=>x.name),other=val&&!all.includes(val);
@@ -248,12 +258,18 @@ const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りまし
 function check(){
   return shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
-    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),pt=ps.map(p=>hits(p,r)),k='r'+g.id;
+    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),pt=ps.map(p=>score(p,r)),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
-    return `<section>${head(g,'締め切りました')}${vs(g)}${r?`<p class="pick">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}<table><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?`<br>当たり`:''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}</tbody></table>
+    return `<section>${head(g,'締め切りました')}${vs(g)}${r?`<p class="pick">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}<table><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?`<br>+${pt[i][f]}点`:''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${r?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>
     <details id="${k}"><summary>${r?'結果を直す':'試合が終わったら結果を入れる'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
     ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
     <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">答え合わせする</button></details></section>`}).join('');
+}
+function record(){ // 成績：トータルと月ごと
+  const line=(n,list)=>{const t=IDS.map(w=>total(w,list)),top=Math.max(...t);return `<tr><th>${n}<br><small>${list.filter(g=>res[g.id]).length}試合分</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
+  const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
+  return `<section><h2>成績</h2><table class="rec"><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">結果を入れた試合だけを足しています。</p></section>
+  <section><h2>採点のルール</h2><ul><li>勝者：100点</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
 function pinForm(w){const neu=!named[w];
@@ -278,10 +294,11 @@ function draw(){
   if(!me){$('view').innerHTML=gate();return}
   if(!tab)tab=me.who;
   if(!DAYS[day])day=Object.keys(DAYS).find(d=>d>=today())||Object.keys(DAYS).pop();
-  $('tabs').innerHTML=[...IDS.map(w=>[w,WHO[w],w===me.who?'あなた':'見るだけ']),['check','答え合わせ','2人分']].map(([i,n,s])=>`<button role="tab" data-tab="${i}" aria-selected="${tab===i}">${n}<small>${s}</small></button>`).join('');
+  $('tabs').innerHTML=[...IDS.map(w=>[w,WHO[w],w===me.who?'あなた':'見るだけ']),['check','答え合わせ','結果'],['record','成績','点数']].map(([i,n,s])=>`<button role="tab" data-tab="${i}" aria-selected="${tab===i}">${n}<small>${s}</small></button>`).join('');
   $('days').innerHTML=Object.keys(DAYS).map(d=>`<button role="tab" data-day="${d}" aria-selected="${day===d}">${label(d)}<small>${DAYS[d].length}試合</small></button>`).join('');
+  $('days').hidden=tab==='record';
   const sel=$('days').querySelector('[aria-selected=true]');$('days').scrollLeft=sel.offsetLeft-($('days').clientWidth-sel.offsetWidth)/2;
-  $('view').innerHTML=tab===me.who?mine():tab==='check'?check():theirs(tab);status();
+  $('view').innerHTML=tab===me.who?mine():tab==='check'?check():tab==='record'?record():theirs(tab);status();
 }
 async function refresh(quiet){
   if(busy)return;
