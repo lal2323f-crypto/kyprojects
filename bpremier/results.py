@@ -5,9 +5,7 @@ day=sys.argv[1];write='--write' in sys.argv;y,m,d=map(int,day.split('-'))
 get=lambda u:urllib.request.urlopen(u,timeout=25).read().decode('utf-8','replace')
 src=get('https://lal2323f-crypto.github.io/kyprojects/bpremier/')
 norm=lambda s:re.sub(r'[\s・･.]','',s)
-ALIAS={'ロバーツケイン':'ケイン・ロバーツ','メイヨニック':'ニック・メイヨ','澁田怜音':'渋田怜音'}
 roster={norm(n):n for b in re.findall(r"\['#[0-9a-f]{6}','([^']+)'\]",src) for n in [x.split(' ',1)[1] for x in b.split(',')]}
-roster.update(ALIAS)
 games={(h,a):i for i,t,h,a,p in re.findall(r"\['(\d+\w?)','([\d:]+)','([^']+)','([^']+)','([^']+)'\]",re.search(r"'%s':\[(.*?)\],?\n? *(?:'2027-|\})"%day,src,re.S).group(1)+']')} if "'%s':["%day in src else {}
 have=json.loads(get(DB+'.json')) or {}
 keys=sorted(set(re.findall(r'ScheduleKey=(\d+)',get(f'https://www.bleague.jp/schedule/?tab=1&year={y}&event=2&mon={m}&day={d}'))))
