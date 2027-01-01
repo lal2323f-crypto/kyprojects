@@ -1,0 +1,9 @@
+{"rules":{
+"games":{".read":true,"$g":{".write":"!data.exists() && newData.isNumber()"}},
+"named":{".read":true,"$w":{".write":"!data.exists() && newData.val()===true && newData.parent().parent().child('keys').child($w).exists()"}},
+"keys":{"$w":{".write":"!data.exists() && ($w==='yoshihiro' || $w==='kyohei') && newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"}},
+"own":{"$w":{"$k":{".read":"$k===root.child('keys').child($w).val()","$x":{".write":"$k===root.child('keys').child($w).val() && newData.isString() && newData.val().length<300 && ($x.beginsWith('r') || now<root.child('games').child($x).val())"}}}},
+"done":{".read":true,"$g":{"$w":{".write":"now<root.child('games').child($g).val() && newData.val()===true && root.child('keys').child($w).exists() && newData.parent().parent().parent().child('own').child($w).child(root.child('keys').child($w).val()).child($g).exists()"}}},
+"open":{"$g":{".read":"root.child('games').child($g).exists() && now>=root.child('games').child($g).val()","$w":{".write":"now<root.child('games').child($g).val() && root.child('keys').child($w).exists() && newData.isString() && newData.val()===newData.parent().parent().parent().child('own').child($w).child(root.child('keys').child($w).val()).child($g).val()"}}},
+"res":{".read":true,"$g":{".write":"root.child('games').child($g).exists() && now>=root.child('games').child($g).val() && newData.isString() && ((root.child('keys/yoshihiro').exists() && newData.val()===newData.parent().parent().child('own/yoshihiro').child(root.child('keys/yoshihiro').val()).child('r'+$g).val()) || (root.child('keys/kyohei').exists() && newData.val()===newData.parent().parent().child('own/kyohei').child(root.child('keys/kyohei').val()).child('r'+$g).val()))"}}
+}}
