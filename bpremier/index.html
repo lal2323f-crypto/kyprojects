@@ -230,7 +230,9 @@ function score(p,r){
     o.s=30;if(p.p)o.p=p.p===r.p?100:near(p.p,r.p)?10:0}
   o.sum=o.w+o.m+o.s+o.p;return o;
 }
-const total=(w,list)=>list.reduce((t,g)=>t+score(open[g.id]?.[w],res[g.id]).sum,0);
+// 採点は、その日の全試合の結果がそろってから
+const of=d=>GAMES.filter(g=>g.day===d),has=d=>of(d).filter(g=>started(g)&&res[g.id]).length,dayDone=d=>has(d)===of(d).length;
+const total=(w,list)=>list.reduce((t,g)=>t+(dayDone(g.day)?score(open[g.id]?.[w],res[g.id]).sum:0),0);
 const roster=t=>TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
 function picker(g,id,val,first){
   const all=[g.h,g.a].flatMap(roster).map(x=>x.name),other=val&&!all.includes(val);
@@ -256,14 +258,15 @@ function form(g){
 const mine=()=>shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
 function check(){
-  return `<section><button id="pdf">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`+shown().map(g=>{
+  return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${total(w,shown())}点</td>`).join('')}</tr></tbody></table><button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
+    :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b></p></section>`)+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
-    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),pt=ps.map(p=>score(p,r)),k='r'+g.id;
+    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map(p=>score(p,ok?r:null)),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
-    return `<section>${head(g,'締め切りました')}${vs(g)}${r?`<p class="pick">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}<table><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?`<br>+${pt[i][f]}点`:''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${r?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>
+    return `<section>${head(g,'締め切りました')}${vs(g)}${r?`<p class="pick">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}<table><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?`<br>+${pt[i][f]}点`:''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>
     <details id="${k}"><summary>${r?'結果を直す':'試合が終わったら結果を入れる'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
     ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
-    <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">答え合わせする</button></details></section>`}).join('');
+    <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">結果を保存</button></details></section>`}).join('');
 }
 // 1日分のPDF。端末の文字で絵に描き、JPEGをPDFに包む（A4横・外部の部品は使わない）
 function pdfPages(d){
@@ -311,9 +314,9 @@ function openPdf(){
   e.innerHTML=`開かないときは <a href="${pdfUrl}" download="B.PREMIER予想_${day}.pdf">PDFを保存</a> を押してください。`;
 }
 function record(){ // 成績：トータルと月ごと
-  const line=(n,list)=>{const t=IDS.map(w=>total(w,list)),top=Math.max(...t);return `<tr><th>${n}<br><small>${list.filter(g=>res[g.id]).length}試合分</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
+  const line=(n,list)=>{const t=IDS.map(w=>total(w,list)),top=Math.max(...t);return `<tr><th>${n}<br><small>${list.filter(g=>dayDone(g.day)).length}試合分</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
   const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
-  return `<section><h2>成績</h2><table class="rec"><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">結果を入れた試合だけを足しています。</p></section>
+  return `<section><h2>成績</h2><table class="rec"><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">全試合の結果がそろった日だけを足しています。</p></section>
   <section><h2>採点のルール</h2><ul><li>勝者：100点</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
