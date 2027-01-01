@@ -19,6 +19,7 @@ header p{margin:0}
 section{background:var(--card);border-radius:10px;padding:16px;margin-top:12px}
 button,input,select{font:inherit;color:inherit;min-height:46px;border:1.5px solid #8b8f9b;border-radius:8px;background:#fff;padding:8px 12px;width:100%}
 button{cursor:pointer;font-weight:700}
+button:disabled{color:#6b6f7a;background:#eceef1;border-color:#c9ccd4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2463d6;outline-offset:2px}
 .main{background:var(--hot);border-color:var(--hot);color:#fff}
 .line{background:#06763a;border-color:#06763a;color:#fff}
@@ -240,9 +241,9 @@ function form(g){
   return `<section>${head(g,'開始時刻に締切')}<div class="teams">${btn('h',g.h,'ホーム')}${btn('a',g.a,'アウェイ')}</div>
   ${row(k+'-m','得点差',`<div class="step"><button data-step="-1" data-g="${k}" aria-label="得点差を1減らす">−</button>${num(k+'-m',p.m,'点差')}<button data-step="1" data-g="${k}" aria-label="得点差を1増やす">＋</button></div>`)}
   ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ'))}${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
-  <p class="state" id="${k}-st"></p></section>`;
+  <p class="state" id="${k}-st"></p><button data-save="${k}" style="margin-top:8px">この試合を保存</button></section>`;
 }
-const mine=()=>shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
+const mine=()=>shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
 function check(){
   return shown().map(g=>{
@@ -266,10 +267,11 @@ function message(){$('msg').textContent=note}
 function status(){
   if(!$('save'))return;
   for(const g of GAMES){const e=$(g.id+'-st');if(!e)continue;const p=cleanPick(draft[g.id]),left=[[p.w,'勝者'],[p.m,'得点差'],[p.s,'最大得点者'],[p.p,'その点数']].filter(x=>!x[0]).map(x=>x[1]);
-    e.textContent=left.length?'あと '+left.join('・'):same(p,saved[g.id])?'保存済み':'入力できました（まだ保存していません）';e.className='state'+(left.length||!same(p,saved[g.id])?'':' done')}
-  const n=dirty().length;$('save').disabled=busy;$('save').textContent=busy?'保存しています':'保存';
+    e.textContent=left.length?'あと '+left.join('・')+(full(saved[g.id])?'（前に保存した予想は残っています）':''):same(p,saved[g.id])?'保存済み':'入力できました（まだ保存していません）';e.className='state'+(left.length||!same(p,saved[g.id])?'':' done')}
+  const n=dirty().length;$('save').disabled=busy;$('save').textContent=busy?'保存しています':'まとめて保存';
+  for(const b of document.querySelectorAll('[data-save]')){const id=b.dataset.save,p=cleanPick(draft[id]);b.disabled=busy||!full(p)||same(p,saved[id])}
   const rest=[...new Set(dirty(GAMES).map(g=>g.day))].filter(d=>d!==day).map(label),ok=shown().filter(g=>saved[g.id]).length;
-  $('savest').textContent=busy?'':(n?`${label(day)}に、まだ保存していない変更があります。`:ok?`${label(day)}は${ok}/${shown().length}試合を保存しました。開始時刻までは直せます。`:'')+(rest.length?`${rest.join('・')}にも保存していない変更があります。`:'');
+  $('savest').textContent=busy?'':(ok?`${label(day)}は${ok}/${shown().length}試合を保存しました。`:'')+(n?'まだ保存していない変更があります。':ok?'開始時刻までは直せます。':'')+(rest.length?`${rest.join('・')}にも保存していない変更があります。`:'');
 }
 function draw(){
   drawn=lockState();message();$('top').hidden=!me;$('out').hidden=!me;
@@ -300,16 +302,16 @@ async function login(w,pin){
   else if(got!==k){named[w]=got;$('view').innerHTML=pinForm(w);note='番号が違います。';message();$('pin').focus();return}
   note='';enter({who:w,k});await sync();draw();scrollTo(0,0);
 }
-async function savePicks(){
-  const list=dirty();if(!list.length){status();return}
-  const no=list.find(g=>!cleanPick(draft[g.id]).w);
-  if(no){note=`${no.h} vs ${no.a}の勝つチームを選んでから保存してください。`;message();$('msg').scrollIntoView({block:'center'});return}
+async function savePicks(id){ // id があればその試合だけ。全部埋まった試合だけを保存する
+  const all=dirty().filter(g=>!id||g.id===id),list=all.filter(g=>full(cleanPick(draft[g.id]))),skip=all.filter(g=>!list.includes(g));
+  const left=skip.length?skip.map(g=>`${g.h} vs ${g.a}`).join('、')+'は、全部入力していないので保存していません。':'';
+  if(!list.length){note=left;message();status();if(note)$('msg').scrollIntoView({block:'center'});return}
   busy=true;status();
   const ok=await Promise.all(list.map(async g=>{const p=cleanPick(draft[g.id]),key=`p_${g.id}_${me.who}`;
     try{const r=await api(key,'PUT',{v:JSON.stringify(p),ts:NOW});
       if(r.ts>=Date.parse(g.at)){if(recs[g.id])await api(key,'PUT',recs[g.id]);return 'late'} // 間に合わなければ、前に保存した予想へ戻す
       recs[g.id]=r;saved[g.id]=p;return ''}catch{return NET}}));
-  note=ok.includes(NET)?NET:ok.includes('late')?'締め切り時刻を過ぎたため、保存できない試合がありました。':'';
+  note=ok.includes(NET)?NET:ok.includes('late')?'締め切り時刻を過ぎたため、保存できない試合がありました。':left;
   busy=false;if(ok.includes('late')){await refresh(true);draw()}
   message();status();if(note)$('msg').scrollIntoView({block:'center'});
 }
@@ -326,6 +328,7 @@ $('view').addEventListener('click',e=>{
   if(b.dataset.who){note='';message();$('view').innerHTML=pinForm(b.dataset.who);$('pin').focus()}
   else if(b.id==='back'){note='';draw()}
   else if(b.id==='save')savePicks();
+  else if(b.dataset.save)savePicks(b.dataset.save);
   else if(b.dataset.win){put(g,{w:b.dataset.win});for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
   else if(b.dataset.step){const i=$(g+'-m'),v=Math.min(99,Math.max(1,(int(half(i.value),1,99)||0)+Number(b.dataset.step)));i.value=v;put(g,{m:v})}
   else if(b.dataset.res)saveRes(b.dataset.res,b);
