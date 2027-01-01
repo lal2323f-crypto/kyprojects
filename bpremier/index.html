@@ -87,6 +87,7 @@ th:first-child{width:5.9em;padding-left:0;color:var(--sub);font-weight:400;text-
 .rec thead th{width:auto;text-align:center;font-size:16px}
 .rec tbody th{width:6em;font-size:15px;color:var(--ink);font-weight:700;vertical-align:middle}.rec small{color:var(--sub);font-weight:400;font-size:13px}
 .rec.wide thead th:first-child{width:6em}
+.detail th{width:auto;color:var(--ink);font-size:14px}.detail th small{display:block;color:var(--sub);font-size:13px}.detail thead th+th{width:27%}.detail td{vertical-align:middle}.detail .pt{margin:0 auto}
 details{margin-top:14px;border-top:1px solid var(--line)}
 summary{min-height:48px;padding:13px 26px 0 0;font-size:15px;font-weight:700;cursor:pointer;list-style:none;position:relative}
 summary::-webkit-details-marker{display:none}
@@ -307,7 +308,16 @@ const of=d=>GAMES.filter(g=>g.day===d),has=d=>of(d).filter(g=>started(g)&&res[g.
 // 自動確認（results.py）は最後の試合の開始から3時間後。10分たってもそろわなければ手入力をお願いする
 const autoAt=d=>Math.max(...of(d).map(g=>Date.parse(g.at)))+108e5,needHand=d=>!dayDone(d)&&now()>=autoAt(d)+6e5;
 const hm=t=>new Date(t+9*36e5).toISOString().slice(11,16);
-const total=(w,list)=>list.reduce((t,g)=>t+(dayDone(g.day)?score(open[g.id]?.[w],res[g.id]).sum:0),0);
+const plays=(w,list)=>list.reduce((t,g)=>t+(dayDone(g.day)?score(open[g.id]?.[w],res[g.id]).sum:0),0); // 試合ごとの予想の点数だけ
+// 最大得点者を1人も当てられなければ-100点。1人ずつ判定し、予想していない試合は外れと同じ。点数は組の最後の日に引く
+const SETS=[{n:'GAME1',days:['2027-01-01','2027-01-02']},{n:'GAME2',days:['2027-01-03']}];
+const hits=(w,list)=>list.filter(g=>dayDone(g.day)&&score(open[g.id]?.[w],res[g.id]).s>0).length;
+function extra(w,d){ // その日の、試合の予想以外の点数。n=当てた人数 of=数える試合 v=点数（判定しない日は null）
+  const s=SETS.find(s=>s.days[s.days.length-1]===d),l=GAMES.filter(g=>s?s.days.includes(g.day):g.day===d),n=hits(w,l);
+  return {n,of:`${s?s.n:label(d)}の${l.length}試合`,v:s&&s.days.every(dayDone)?(n?0:-100):null};
+}
+const pts=v=>(v<0?'−':'')+Math.abs(v)+'点';
+const total=(w,list)=>plays(w,list)+[...new Set(list.map(g=>g.day))].reduce((t,d)=>t+(extra(w,d).v||0),0); // list は1日分まるごと渡す
 const roster=t=>TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
 function picker(g,id,val,first,p){ // p があれば予想用：選べない区分は出さない・押せなくする
   const only=p&&LIMIT[g.day]?.f===0,all=[g.h,g.a].flatMap(roster).map(x=>x.name),bad=only&&val&&kind(p)==='f',other=val&&!bad&&!all.includes(val);
@@ -340,8 +350,12 @@ const settled=g=>full(saved[g.id])&&same(draft[g.id],saved[g.id])&&room(g,kind(s
 const brief=g=>{const p=saved[g.id];return p?`<span class="line"><b>${g.time}</b>${logo(g.h)}<span>${g.h} vs ${g.a}</span>${logo(g.a)}<i>直す</i></span><span class="what">${team(g,p.w)}の勝ち・${p.m}点差・${esc(p.s)} ${p.p}点</span><span class="state done">保存済み（${savedAt(g.id)}）</span><span class="shut">閉じる</span>`:''};
 const mine=()=>'<div class="count" id="count" role="status"></div>'+rule()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}${saved[g.id]?`<p class="state done">保存済み（${savedAt(g.id)}）</p>`:''}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
+function detail(){ // 1日の点数の内わけ
+  const x=IDS.map(w=>extra(w,day)),tr=(h,f)=>`<tr><th>${h}</th>${IDS.map((w,i)=>`<td>${f(w,x[i])}</td>`).join('')}</tr>`;
+  return `<table class="detail"><thead><tr><th>内わけ</th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${tr('試合の予想',w=>pts(plays(w,shown())))}${tr(`最大得点者の当たり<small>${x[0].of}</small>`,(w,e)=>`<b>${e.n}人</b>`)}${x[0].v===null?'':tr('最大得点者の全滅<small>0人なら−100点</small>',(w,e)=>e.v?`<span class="pt bad">${pts(e.v)}</span>`:'なし')}</tbody></table>`;
+}
 function check(){
-  return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${total(w,shown())}点</td>`).join('')}</tr></tbody></table><button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
+  return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${pts(total(w,shown()))}</td>`).join('')}</tr></tbody></table>${detail()}<button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
     :needHand(day)?`<section><div class="msg" style="margin:0"><b>結果を手入力してください</b><br>自動でそろわなかった試合：${shown().filter(g=>!res[g.id]).map(g=>`${g.h} vs ${g.a}`).join('、')}<br>入れ終わると、まとめて採点します。</div></section>`
     :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b><br>結果は${hm(autoAt(day))}ごろに自動で確認します。</p></section>`)+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
@@ -363,9 +377,12 @@ function pdfPages(d){
   const box=(x,y,w,h,r,fill,line)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=line;c.lineWidth=1;c.stroke()}};
   const page=()=>{const e=document.createElement('canvas');e.width=W*2;e.height=H*2;c=e.getContext('2d');c.scale(2,2);c.fillStyle='#eceef2';c.fillRect(0,0,W,H);pages.push(e);
     if(pages.length===1){ // 表紙の帯と1日の合計
-      c.fillStyle=INK;c.fillRect(0,0,W,156);c.save();c.beginPath();c.rect(0,0,W,156);c.clip();c.lineWidth=3;c.strokeStyle='#ffffff22';c.beginPath();c.arc(W-70,34,150,0,7);c.stroke();c.strokeStyle='#d8350f';c.beginPath();c.arc(W-70,34,56,0,7);c.stroke();c.restore();
-      text('B.PREMIER 2026-27 試合予想',X,30,400,{color:'#c9ccd6'});text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,60,420,{size:27,bold:true,color:'#fff'});text(`${list.length}試合`,X,88,300,{color:'#c9ccd6'});
-      IDS.forEach((w,i)=>{const bw=(CW-12)/2,x=X+i*(bw+12);box(x,104,bw,78,12,'#fff',LINE);c.save();box(x,104,bw,78,12);c.clip();c.fillStyle=COL[i];c.fillRect(x,104,8,78);c.restore();text(WHO[w],x+26,143,130,{size:19,bold:true,color:COL[i]});text(total(w,list)+'点',x+150,144,bw-172,{size:38,bold:true,num:true,align:'right'})});y=196}
+      c.fillStyle=INK;c.fillRect(0,0,W,140);c.save();c.beginPath();c.rect(0,0,W,140);c.clip();c.lineWidth=3;c.strokeStyle='#ffffff22';c.beginPath();c.arc(W-70,34,150,0,7);c.stroke();c.strokeStyle='#d8350f';c.beginPath();c.arc(W-70,34,56,0,7);c.stroke();c.restore();
+      text(`B.PREMIER 2026-27 試合予想・${list.length}試合`,X,23,400,{color:'#c9ccd6'});text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,51,420,{size:26,bold:true,color:'#fff'});
+      IDS.forEach((w,i)=>{const bw=(CW-12)/2,x=X+i*(bw+12),e=extra(w,d),T=78;box(x,T,bw,108,12,'#fff',LINE);c.save();box(x,T,bw,108,12);c.clip();c.fillStyle=COL[i];c.fillRect(x,T,8,108);c.restore();text(WHO[w],x+24,T+30,130,{size:19,bold:true,color:COL[i]});text(pts(total(w,list)),x+150,T+31,bw-168,{size:36,bold:true,num:true,align:'right'});
+        c.fillStyle=LINE;c.fillRect(x+24,T+55,bw-42,1);text('試合の予想',x+24,T+70,120);text(pts(plays(w,list)),x+94,T+70,90,{bold:true});
+        text('最大得点者の当たり',x+24,T+91,130);text(`${e.of}中 ${e.n}人`,x+160,T+91,bw-178,{bold:true,align:'right'});
+        if(e.v)box(x+bw-108,T+60,94,20,10,'#fbdcd8');if(e.v!==null)text(e.v?`全滅 ${pts(e.v)}`:'全滅なし',x+bw-104,T+70,86,{bold:true,align:e.v?'center':'right',color:e.v?NG:SUB})});y=196}
     else{text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,28,500,{size:16,bold:true});y=46}};
   page();
   for(const g of list){
@@ -410,10 +427,10 @@ function openPdf(){
 // トータルは BASE（2027年1月より前の分）に、CLOSED に入れた月の点数を足したもの。月が終わり、2人の指示があってから '2027-01' のように足す
 const BASE={yoshihiro:0,kyohei:2180},CLOSED=[];
 function record(){ // 成績：トータルと月ごと
-  const line=(n,list,all)=>{const t=IDS.map(w=>total(w,list)+(all?BASE[w]:0)),top=Math.max(...t);return `<tr><th>${n}<br><small>${all?'月末に反映':list.filter(g=>dayDone(g.day)).length+'試合分'}</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
+  const line=(n,list,all)=>{const t=IDS.map(w=>total(w,list)+(all?BASE[w]:0)),top=Math.max(...t);return `<tr><th>${n}<br><small>${all?'月末に反映':list.filter(g=>dayDone(g.day)).length+'試合分'}</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${pts(x)}</td>`).join('')}</tr>`};
   const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
   return `<section><h2>成績</h2><table class="rec wide"><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES.filter(g=>CLOSED.includes(g.day.slice(0,7))),true)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">月の点数は、全試合の結果がそろった日から足していきます。トータルには、その月が全部終わってから反映します。</p></section>
-  <section><h2>採点のルール</h2><ul><li>勝者：100点</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
+  <section><h2>採点のルール</h2><ul><li>勝者：100点</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li><li>GAME1（1/1・1/2）、GAME2（1/3）のそれぞれ13試合で、最大得点者を1人も当てられなければ：−100点（1人ずつ判定。予想していない試合は外れと同じ）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
 function pinForm(w){const neu=!named[w];
