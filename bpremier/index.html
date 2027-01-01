@@ -6,62 +6,102 @@
 <meta name="robots" content="noindex">
 <title>B.PREMIER 予想</title>
 <style>
-:root{--ink:#17181c;--sub:#5b5e68;--line:#d9dbe1;--bg:#f3f4f6;--card:#fff;--hot:#d8350f;--ok:#0b6b45}
+:root{--ink:#14161d;--sub:#565a66;--line:#e1e3e8;--bg:#eceef2;--card:#fff;--soft:#f5f6f8;--hot:#d8350f;--ok:#0b6b45;--ng:#b3261e;--y:#1f5fd0;--k:#c2560a;--num:"DIN Alternate","Avenir Next Condensed","Roboto Condensed","Hiragino Sans","Noto Sans JP",sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
-header{background:var(--hot);color:#fff;padding:20px 16px 18px}
-main,header>div{max-width:600px;margin:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+header{background:var(--ink);color:#fff;padding:18px 16px 16px;position:relative;overflow:hidden}
+header::before,header::after{content:"";position:absolute;border:2px solid #ffffff24;border-radius:50%}
+header::before{width:190px;height:190px;right:-56px;top:-62px}
+header::after{width:74px;height:74px;right:2px;top:-4px;border-color:var(--hot)}
+main,header>div{max-width:600px;margin:auto;position:relative;z-index:1}
 main{padding:0 12px 40px}
-h1{font-size:28px;line-height:1.15;margin:0 0 4px}
-h2{font-size:19px;margin:0 0 10px}
+h1{font-size:25px;line-height:1.2;margin:0;letter-spacing:.01em}
+h2{font-size:19px;margin:0 0 12px}
 p{margin:0 0 10px}
-header p{margin:0}
-section{background:var(--card);border-radius:10px;padding:16px;margin-top:12px}
-button,input,select{font:inherit;color:inherit;min-height:46px;border:1.5px solid #8b8f9b;border-radius:8px;background:#fff;padding:8px 12px;width:100%}
+header p{margin:2px 0 0;font-size:14px;color:#c9ccd6}
+section{background:var(--card);border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 1px 2px #14161d14,0 6px 16px -10px #14161d40}
+section>:last-child{margin-bottom:0}
+button,input,select{font:inherit;color:inherit;min-height:48px;border:1.5px solid #9095a3;border-radius:10px;background:#fff;padding:8px 12px;width:100%}
+select{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2314161d' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center}
+input::placeholder{color:#6d717d;font-weight:400;font-size:16px}
 button{cursor:pointer;font-weight:700}
-button:disabled{color:#6b6f7a;background:#eceef1;border-color:#c9ccd4;cursor:default}
+button:disabled{color:#666a76;background:#e9ebef;border-color:#e9ebef;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2463d6;outline-offset:2px}
+button:active:not(:disabled){transform:translateY(1px)}
 .main{background:var(--hot);border-color:var(--hot);color:#fff}
-.line{background:#06763a;border-color:#06763a;color:#fff}
-.meta{display:flex;justify-content:space-between;gap:10px;color:var(--sub);font-size:14px;margin-bottom:10px}
-.meta b{color:var(--ink);font-size:20px;line-height:1.1}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.team{min-height:72px;font-size:21px;line-height:1.2;border-bottom:7px solid var(--c)}
-.team small{display:block;font-size:13px;font-weight:400}
-.team[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);border-bottom-color:var(--c)}
-.row{display:grid;grid-template-columns:6.6em 1fr;gap:8px;align-items:center;margin-top:10px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--sub);font-size:14px;margin:-2px 0 12px}
+.meta b{color:var(--ink);font:700 24px/1 var(--num);font-variant-numeric:tabular-nums}
+.logo{display:block;width:76px;height:76px;object-fit:contain;margin:0 auto 6px}
+/* 勝者をえらぶ */
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{position:relative;padding:12px 6px 44px;font-size:20px;line-height:1.25;border:2px solid var(--line);border-top:6px solid var(--c);border-radius:12px;overflow:hidden}
+.team small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
+.team[aria-pressed=true]{border-color:var(--ink);border-top-color:var(--c)}
+.team::after{content:"えらぶ";position:absolute;left:0;right:0;bottom:0;height:34px;line-height:34px;background:var(--soft);color:var(--sub);font-size:14px}
+.team[aria-pressed=true]::after{content:"勝ち予想";background:var(--ink);color:#fff;font-size:15px}
+.teams:has([aria-pressed=true]) [aria-pressed=false]{color:var(--sub)}
+.teams:has([aria-pressed=true]) [aria-pressed=false] .logo{opacity:.4}
+/* 対戦カード（見るだけ） */
+.card{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;font-size:18px;line-height:1.25;margin:0 0 14px}
+.card .mid{font:700 17px/1 var(--num);color:var(--sub);padding:0 4px}
+.card .pts{font-size:34px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.card .lose{color:var(--sub);font-weight:400}.card .lose .logo{opacity:.5}
+.pickbox{background:var(--soft);border-radius:10px;padding:12px 14px}
+.pickbox p{margin:0}.pickbox p+p{margin-top:4px}
+.pick{font-size:20px;font-weight:700;margin:0}
+.row{display:grid;grid-template-columns:6.4em 1fr;gap:8px;align-items:center;margin-top:10px}
+.teams+.row{margin-top:16px}
 .row label,.row>span{font-size:15px;font-weight:700}
-.step{display:grid;grid-template-columns:50px 1fr 50px;gap:6px}
-.step input,.num{text-align:center;font-weight:700;font-size:18px}
-.step button{padding:0;font-size:22px}
+.step{display:grid;grid-template-columns:52px 1fr 52px;gap:6px}
+.num{text-align:center;font:700 22px/1.2 var(--num)}
+.step button{padding:0;font-size:22px;background:var(--soft);border-color:var(--line)}
 .state{margin:12px 0 0;font-size:14px;color:var(--sub)}
 .state.done{color:var(--ok);font-weight:700}
-table{width:100%;border-collapse:collapse;margin-top:12px;table-layout:fixed;font-size:14px}
-th,td{border-top:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-th:first-child{width:5.6em;color:var(--sub);font-weight:400}
+.state.done::before{content:"";display:inline-block;width:11px;height:6px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg);margin:0 8px 4px 2px}
+/* 採点 */
+table{width:100%;border-collapse:collapse;margin-top:4px;table-layout:fixed;font-size:15px}
+th,td{border-top:1px solid var(--line);padding:9px 4px;text-align:center;vertical-align:top;overflow-wrap:anywhere;line-height:1.4}
+thead th{border-top:0;padding:4px;font-size:14px}
+th:first-child{width:5.9em;padding-left:0;color:var(--sub);font-weight:400;text-align:left;font-size:14px}
+.c0,.rec .c0{color:var(--y);font-weight:700;border-bottom:3px solid var(--y)}.c1,.rec .c1{color:var(--k);font-weight:700;border-bottom:3px solid var(--k)}
 .hit{color:var(--ok);font-weight:700}
-.sum th,.sum td{font-weight:700;color:var(--ink);font-size:16px}
-.rec td{font-size:20px;font-weight:700}.rec tbody th{width:auto;font-size:15px;color:var(--ink)}
-details{margin-top:12px;border-top:1px solid var(--line)}
-summary{min-height:46px;padding:10px 0;font-weight:700;cursor:pointer}
-.share{display:grid;gap:8px}
-.msg{background:#fff3c9;border-radius:8px;padding:10px 12px;margin-top:12px}
+.pt{display:table;margin:3px auto 0;padding:1px 9px;border-radius:99px;background:#dcf1e6;color:var(--ok);font-size:14px;font-weight:700;white-space:nowrap}
+.pt.bad{background:#fbe2df;color:var(--ng)}
+.sum th,.sum td{border-top:2px solid var(--ink);font-weight:700;color:var(--ink)}
+.sum td{font:700 21px/1.3 var(--num)}
+.rec td{font:700 34px/1.2 var(--num);padding:12px 4px;vertical-align:middle;font-variant-numeric:tabular-nums}
+.rec thead th{width:auto;text-align:center;font-size:16px}
+.rec tbody th{width:6em;font-size:15px;color:var(--ink);font-weight:700;vertical-align:middle}.rec small{color:var(--sub);font-weight:400;font-size:13px}
+.rec.wide thead th:first-child{width:6em}
+details{margin-top:14px;border-top:1px solid var(--line)}
+summary{min-height:48px;padding:13px 26px 0 0;font-size:15px;font-weight:700;cursor:pointer;list-style:none;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:18px;width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(-135deg);top:23px}
+.msg{background:#fff0bf;border-left:5px solid #e0a400;border-radius:8px;padding:11px 13px;margin-top:14px}
 .msg:empty,[hidden]{display:none!important}
 .note{font-size:14px;color:var(--sub)}
+.rule{margin:14px 0 0;padding:11px 14px;background:#fff;border-radius:10px;border-left:5px solid var(--hot);font-size:15px;color:var(--ink)}
 .plain{width:auto;min-height:44px;border:0;background:none;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
-ul{margin:0;padding-left:1.2em}
-#top{position:sticky;top:0;z-index:2}
-#days{display:flex;gap:6px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;position:relative}
-#days button{flex:0 0 auto;width:auto;min-width:64px;min-height:48px;padding:4px 10px;line-height:1.25;border-color:var(--line)}
-#days button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-#days small{display:block;font-size:12px;font-weight:400}
-nav{background:var(--ink);display:grid;grid-template-columns:repeat(4,auto)}
-nav button{border:0;border-radius:0;background:none;color:#fff;min-height:54px;padding:6px 2px;font-size:15px;white-space:nowrap;border-bottom:5px solid transparent}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink);border-bottom-color:var(--hot)}
-nav small{display:block;font-size:12px;font-weight:400;line-height:1.2}
-.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.who button{min-height:84px;font-size:20px}
-.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px}
-.pick{font-size:20px;font-weight:700;margin:0}
+ul{margin:0;padding-left:1.2em}li+li{margin-top:6px}
+#top{position:sticky;top:0;z-index:2;box-shadow:0 4px 10px -6px #14161d66}
+nav{background:var(--ink);display:grid;grid-template-columns:1fr 1fr 1.15fr .8fr;padding:0 6px}
+nav button{border:0;border-radius:0;background:none;color:#c9ccd6;min-height:54px;padding:6px 0;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent}
+nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--hot)}
+nav small{display:block;font-size:12px;font-weight:400;line-height:1.25}
+#days{display:flex;gap:7px;overflow-x:auto;background:#fff;padding:9px 12px;position:relative;scrollbar-width:none}
+#days::-webkit-scrollbar{display:none}
+#days button{flex:0 0 auto;width:auto;min-width:66px;min-height:50px;padding:4px 10px;line-height:1.2;border:0;background:var(--soft);font:700 19px/1.2 var(--num)}
+#days button[aria-selected=true]{background:var(--hot);color:#fff}
+#days small{display:block;font:400 12px/1.3 "Hiragino Sans","Noto Sans JP",sans-serif}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.who button{min-height:104px;font-size:21px;color:#fff;border:0}
+.who button:first-child{background:var(--y)}.who button:last-child{background:var(--k)}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin:4px -12px 0;padding-left:12px;padding-right:12px}
+.bar .main{min-height:54px;font-size:18px}
+input[type=checkbox]{min-height:0;padding:0;accent-color:var(--hot)}
+.meta span:first-child{white-space:nowrap}
+.step input{padding:8px 2px}
+@media(max-width:350px){.step{grid-template-columns:44px 1fr 44px;gap:4px}.row{grid-template-columns:5.6em 1fr}.row label{font-size:14px}.logo{width:62px;height:62px}.team{font-size:18px}}
 </style>
 </head>
 <body>
@@ -80,32 +120,32 @@ nav small{display:block;font-size:12px;font-weight:400;line-height:1.2}
 const DB='https://quiz-as-20efb-default-rtdb.asia-southeast1.firebasedatabase.app/results/bpremier';
 const WHO={yoshihiro:'よしひろ',kyohei:'きょうへい'},IDS=Object.keys(WHO);
 const TEAMS={
- '神戸':['#1d8a4b','00 ファーダウス・アイマク,1 中野司,3 小川麻斗,4 寺園脩斗,5 ケーシー・プレイサー,8 八村阿蓮,12 木村圭吾,13 道原紀晃,17 山口颯斗,22 ルーカス・サレー,23 ヨーリ・チャイルズ,24 中島三千哉,30 金田龍弥'],
- '信州':['#e0b000','00 キーボン・ハリス,0 細谷将司,3 エリエット・ドンリー,5 土家大輝,6 古川孝敏,11 小栗瑛哉,13 マーカス・リー,14 星野京介,15 河田チリジ,22 トビンマーカス海舟,24 マイク・ダウム,27 東海林奨,44 加藤ダニエル'],
- '川崎':['#d4141c','1 荒谷裕秀,3 松山駿,4 ジェイデン・リディ,5 マット・ボンズ,7 篠山竜青,10 野本建吾,11 米須玲音,13 津山尚大,33 長谷川技,45 山内ジャヘル琉人,53 アレックス・カーク,55 モハメド-アリ・アブドゥル-ラフマン,77 高橋秀成'],
- '秋田':['#e0348b','0 トロイ・マーフィージュニア,2 栗原翼,5 田口成浩,6 赤穂雷太,7 堀田尚秀,10 ヤニー・ウェッツェル,11 ジャオ・バイチン,12 元田大陽,13 マーク・スミス,17 中山拓哉,18 岩屋頼,27 アンジェロ・チョル,33 小松亮太'],
- 'A東京':['#b3122a','1 ディー・ジェイ・ホグ,2 大倉颯太,3 テーブス海,5 中村浩陸,9 安藤周人,10 ザック・バランスキー,11 キヨンテ・ジョンソン,17 飯田遼,21 平岩玄,22 ライアン・ロシター,47 ラクラン・オルブリッチ,75 小酒部泰暉'],
- '群馬':['#e8a200','0 藤井祐眞,1 コー・フリッピン,4 トレイ・ジョーンズ,6 中村拓人,8 ケリー・ブラックシアー・ジュニア,9 辻直人,14 スタンリー・ジョンソン,15 エージェー・エドゥ,16 淺野ケニー,21 深澤桜太,28 鶴巻啓太,29 細川一輝,31 ジェームズ・ベル,55 谷口大智'],
- '北海道':['#0a7f5a','1 関野剛平,2 ドワイト・ラモス,3 ゲイリー・クラーク,6 菊地広人,7 マークイーズ・ボールデン,8 木林優,12 市場脩斗,15 島谷怜,16 大崎裕太,18 内藤耀悠,21 ジョン・ハーラー,24 松崎裕樹,30 富永啓生,40 西村優真'],
- '仙台':['#e0a800','3 岡島和真,7 船生誠也,8 ジャレット・カルバー,9 セルジオ・エル・ダーウィッチ,10 ジェイク・レイマン,11 後藤煌吏,14 杉浦佑成,15 渡辺翔太,23 半澤凌太,24 新沼康生,32 シェーファーアヴィ幸樹,45 ネイサン・ブース,51 髙嶋大翔,91 片岡大晴,96 阿部真冴橙'],
- '富山':['#c8102e','0 サーディ・ラベナ,2 アミール・シムズ,3 岡田雄三,6 ブライアン・アンゴラ,7 宮本一樹,11 宇都直輝,13 泉登翔,17 田中晴瑛,21 ダラル・ウィリス・ジュニア,24 ラシードファラーズ,25 葛原大智,28 野﨑由之,34 盛實海翔'],
- '東京SR':['#f0b400','1 ドンテ・グランタム,3 ジャン・ローレンス・ハーパージュニア,6 山際爽吾,7 ブライソン・ウィリアムズ,8 ジョシュ・ホーキンソン,9 ベンドラメ礼生,12 野﨑零也,13 田中大貴,14 狩野富成,18 大庭圭太郎,21 山﨑一渉,43 永吉佑也,77 デジョン・ジャロウ'],
- '名古屋D':['#c8102e','2 齋藤拓実,3 加藤嵩都,4 小澤飛悠,5 アイザイア・マーフィー,8 張本天傑,11 ライアン・ルーサー,12 中東泰斗,23 ジェイク幸輝・ホルツ,30 今村佳太,31 若野瑛太,42 クエンティン・ミロラ・ブラウン,43 スコット・エサトン,50 アーロン・ヘンリー'],
- '三河':['#1f4fa3','1 トーマス・ケネディ,7 長野誠史,11 久保田義章,13 須田侑太郎,18 角野亮伍,19 西田優大,22 小阪彰久,24 矢作拓真,27 石井講祐,30 アーロン・ホワイト,47 平良彰吾,50 ショーン・オマラ,54 ダバンテ・ガードナー'],
- '佐賀':['#6a2c91','1 デイミアン・ドットソン,2 轟琉維,6 福永健太,7 橋本晃佑,8 デリック・マイケル・エクスザビエロ,9 ナシール・リトル,10 ハンズ・ヴァンウェーン,11 武富楓太,13 阿部諒,14 金丸晃輔,17 大石空汰,18 内尾聡理,20 岸田篤生,21 富山仁貴,23 デイビッド・ダジンスキー,25 角田太輝,34 井上諒汰'],
- '大阪':['#7a1f3d','4 青木保憲,5 ソン・ギョチャン,7 高橋快成,8 植松義也,11 セバスチャン・サイズ,12 ジェイムズ・パルマージュニア,14 橋本拓哉,15 竹内譲次,20 合田怜,22 山本真輝,25 ディー・ジェイ・ステフェンズ,29 山本大扇,31 木下誠,35 ダモンテ・ドッド,52 ヴォーディミル・ゲルン,60 坂本聖芽,75 佐藤武,88 牧隼利'],
- '琉球':['#b08d2e','2 小針幸也,3 大浦颯太,7 コービー・マキューエン,8 佐土原遼,11 キーファー・ラベナ,15 松脇圭志,17 デイビッド・ヌワバ,18 脇真大,32 山内盛久,33 グラント・ジェレット,34 小野寺祥太,45 ジャック・クーリー,77 佐取龍之介,99 川真田紘也'],
- '千葉J':['#c8102e','1 渡邊雄太,2 富樫勇樹,3 ジョナサン・ウィリアムズ,4 田代直希,5 瀬川琉久,6 菅野ブルース,8 ブランドン・ランドルフ,12 金近廉,13 深水虎太郎,17 佐藤巧,22 ウィリアムス・ニカ,24 マット・コステロ,25 荒尾岳,28 菅原佳依,31 原修太,33 アイラ・ブラウン'],
- '長崎':['#1f4fa3','1 松本健児リオン,2 チェ・ジュンヨン,7 ジャレル・ブラントリー,9 森川正明,10 永野威旺,11 熊谷航,13 星川堅信,14 髙比良寛治,15 プラット聖也,18 馬場雄大,20 リーヴァイ・ランドルフ,25 アキル・ミッチェル,32 田中流嘉州,77 土屋アリスター時生'],
- '広島':['#e2571e','0 寺嶋良,3 伊藤達哉,4 ロバーツ ケイン,8 クリストファー・スミス,10 上澤俊喜,13 ドウェイン・エバンス,21 渡部琉,23 コフィ・コーバーン,24 メイヨ ニック,30 山崎稜,31 松野遥弥,32 晴山ケビン,34 三谷桂司朗,88 佐藤涼成'],
- '横浜BC':['#1f6fb5','0 キャメロン・マクガスティ,2 アイザイア・リバース,6 新井楽人,7 デヴィン・ウィリアムズ,10 前野幹太,14 佐藤卓磨,18 森井健太,21 マイク・コッツァー,23 キング開,27 ウィタカ・ケンタ,30 須藤昂矢,33 並里成,34 カイル・リチャードソン'],
- 'A千葉':['#1b3a6b','0 木田貴明,1 アレックス・デイビス,2 D.J・ニュービル,3 黒川虎徹,5 青木ブレイク,7 デレク・パードン,8 長谷川智也,9 安藤誓哉,10 コルビー・ジョーンズ,11 杉本慶,13 ブランドン・アシュリー,27 熊谷尚也,30 カイ・ソット,42 渡邉伶音'],
- '三遠':['#d0202e','1 ワース・スミス,2 ジェイク・ヴァン・タバーゲン,7 テレンス・デイビス,10 菅澤紀行,11 浅井英矢,13 二上耀,14 湧川颯斗,15 兪龍海,20 根本大,21 ヴィット・ブラウン,23 リヴァース怜央,24 佐々木隆成,28 津屋一球,33 児玉ジュニア,55 ジョシュ・ハレルソン'],
- '滋賀':['#1f6fb5','0 ザック・オーガスト,3 佐藤瑠一シャンドレイ,4 ライアン・クリーナー,6 岡田泰希,7 游艾喆,10 駒水大雅ジャック,11 駒沢颯,12 須藤タイレル拓,13 岩下准平,14 西田陽成,16 野本大智,20 ゼイビア・スニード,21 田原隆徳,25 江原信太朗'],
- '島根':['#1f4fa3','4 ニック・ケイ,5 新井翔太,6 北川弘,7 介川アンソニー翔,9 デクスター・デニス,11 中村太地,14 ジェームズ・マイケル・マカドゥ,15 白濱僚祐,17 横地聖真,20 上田隼輔,21 納見悠仁,22 飯尾文哉,29 マーク・アルーホリー,75 井上宗一郎,77 岡田侑大'],
- '茨城':['#1f4fa3','0 ラウリー・アルキンズ,1 レイ・パークスジュニア,2 福澤晃平,3 長谷川暢,4 ヴィック・ロー,5 小島元基,7 フィン・ディレイニー,8 吉井裕鷹,10 陳岡流羽,11 ティム・ソアレス,12 赤間賢人,13 中村功平,15 前田怜緒,34 渡邉飛勇'],
- '宇都宮':['#e0a800','0 田臥勇太,3 トレイ・ケル,6 比江島慎,7 小川敦也,9 遠藤祐亮,10 竹内公輔,12 高島紳司,13 渡邉裕規,15 石川裕大,17 星川開聖,18 鵤誠司,23 オーティス・フレイジャー,24 荒川颯,26 エルジー・ギル,32 市岡ショーン,33 ギャビン・エドワーズ,42 アイザック・フォトゥ,44 イアン・ミラー'],
- '京都':['#1d8a4b','1 水野幹太,3 澁田怜音,7 西部秀馬,10 チャールズ・ジャクソン,13 前田悟,14 岸本隆一,15 川嶋勇人,16 渡辺竜之佑,20 マイケル・フィリップス,23 デメトレ・リバース,32 アンジェロ・カロイアロ,39 ホール百音アレックス'],
+ '神戸':['#124a2c','00 ファーダウス・アイマク,1 中野司,3 小川麻斗,4 寺園脩斗,5 ケーシー・プレイサー,8 八村阿蓮,12 木村圭吾,13 道原紀晃,17 山口颯斗,22 ルーカス・サレー,23 ヨーリ・チャイルズ,24 中島三千哉,30 金田龍弥'],
+ '信州':['#9a7a3a','00 キーボン・ハリス,0 細谷将司,3 エリエット・ドンリー,5 土家大輝,6 古川孝敏,11 小栗瑛哉,13 マーカス・リー,14 星野京介,15 河田チリジ,22 トビンマーカス海舟,24 マイク・ダウム,27 東海林奨,44 加藤ダニエル'],
+ '川崎':['#a3123f','1 荒谷裕秀,3 松山駿,4 ジェイデン・リディ,5 マット・ボンズ,7 篠山竜青,10 野本建吾,11 米須玲音,13 津山尚大,33 長谷川技,45 山内ジャヘル琉人,53 アレックス・カーク,55 モハメド-アリ・アブドゥル-ラフマン,77 高橋秀成'],
+ '秋田':['#e5087e','0 トロイ・マーフィージュニア,2 栗原翼,5 田口成浩,6 赤穂雷太,7 堀田尚秀,10 ヤニー・ウェッツェル,11 ジャオ・バイチン,12 元田大陽,13 マーク・スミス,17 中山拓哉,18 岩屋頼,27 アンジェロ・チョル,33 小松亮太'],
+ 'A東京':['#e4002b','1 ディー・ジェイ・ホグ,2 大倉颯太,3 テーブス海,5 中村浩陸,9 安藤周人,10 ザック・バランスキー,11 キヨンテ・ジョンソン,17 飯田遼,21 平岩玄,22 ライアン・ロシター,47 ラクラン・オルブリッチ,75 小酒部泰暉'],
+ '群馬':['#e8b400','0 藤井祐眞,1 コー・フリッピン,4 トレイ・ジョーンズ,6 中村拓人,8 ケリー・ブラックシアー・ジュニア,9 辻直人,14 スタンリー・ジョンソン,15 エージェー・エドゥ,16 淺野ケニー,21 深澤桜太,28 鶴巻啓太,29 細川一輝,31 ジェームズ・ベル,55 谷口大智'],
+ '北海道':['#8fc31f','1 関野剛平,2 ドワイト・ラモス,3 ゲイリー・クラーク,6 菊地広人,7 マークイーズ・ボールデン,8 木林優,12 市場脩斗,15 島谷怜,16 大崎裕太,18 内藤耀悠,21 ジョン・ハーラー,24 松崎裕樹,30 富永啓生,40 西村優真'],
+ '仙台':['#c9cf00','3 岡島和真,7 船生誠也,8 ジャレット・カルバー,9 セルジオ・エル・ダーウィッチ,10 ジェイク・レイマン,11 後藤煌吏,14 杉浦佑成,15 渡辺翔太,23 半澤凌太,24 新沼康生,32 シェーファーアヴィ幸樹,45 ネイサン・ブース,51 髙嶋大翔,91 片岡大晴,96 阿部真冴橙'],
+ '富山':['#d8261c','0 サーディ・ラベナ,2 アミール・シムズ,3 岡田雄三,6 ブライアン・アンゴラ,7 宮本一樹,11 宇都直輝,13 泉登翔,17 田中晴瑛,21 ダラル・ウィリス・ジュニア,24 ラシードファラーズ,25 葛原大智,28 野﨑由之,34 盛實海翔'],
+ '東京SR':['#4b2a85','1 ドンテ・グランタム,3 ジャン・ローレンス・ハーパージュニア,6 山際爽吾,7 ブライソン・ウィリアムズ,8 ジョシュ・ホーキンソン,9 ベンドラメ礼生,12 野﨑零也,13 田中大貴,14 狩野富成,18 大庭圭太郎,21 山﨑一渉,43 永吉佑也,77 デジョン・ジャロウ'],
+ '名古屋D':['#d62414','2 齋藤拓実,3 加藤嵩都,4 小澤飛悠,5 アイザイア・マーフィー,8 張本天傑,11 ライアン・ルーサー,12 中東泰斗,23 ジェイク幸輝・ホルツ,30 今村佳太,31 若野瑛太,42 クエンティン・ミロラ・ブラウン,43 スコット・エサトン,50 アーロン・ヘンリー'],
+ '三河':['#2b5f96','1 トーマス・ケネディ,7 長野誠史,11 久保田義章,13 須田侑太郎,18 角野亮伍,19 西田優大,22 小阪彰久,24 矢作拓真,27 石井講祐,30 アーロン・ホワイト,47 平良彰吾,50 ショーン・オマラ,54 ダバンテ・ガードナー'],
+ '佐賀':['#d2318d','1 デイミアン・ドットソン,2 轟琉維,6 福永健太,7 橋本晃佑,8 デリック・マイケル・エクスザビエロ,9 ナシール・リトル,10 ハンズ・ヴァンウェーン,11 武富楓太,13 阿部諒,14 金丸晃輔,17 大石空汰,18 内尾聡理,20 岸田篤生,21 富山仁貴,23 デイビッド・ダジンスキー,25 角田太輝,34 井上諒汰'],
+ '大阪':['#b5121b','4 青木保憲,5 ソン・ギョチャン,7 高橋快成,8 植松義也,11 セバスチャン・サイズ,12 ジェイムズ・パルマージュニア,14 橋本拓哉,15 竹内譲次,20 合田怜,22 山本真輝,25 ディー・ジェイ・ステフェンズ,29 山本大扇,31 木下誠,35 ダモンテ・ドッド,52 ヴォーディミル・ゲルン,60 坂本聖芽,75 佐藤武,88 牧隼利'],
+ '琉球':['#1d4f7a','2 小針幸也,3 大浦颯太,7 コービー・マキューエン,8 佐土原遼,11 キーファー・ラベナ,15 松脇圭志,17 デイビッド・ヌワバ,18 脇真大,32 山内盛久,33 グラント・ジェレット,34 小野寺祥太,45 ジャック・クーリー,77 佐取龍之介,99 川真田紘也'],
+ '千葉J':['#e4002b','1 渡邊雄太,2 富樫勇樹,3 ジョナサン・ウィリアムズ,4 田代直希,5 瀬川琉久,6 菅野ブルース,8 ブランドン・ランドルフ,12 金近廉,13 深水虎太郎,17 佐藤巧,22 ウィリアムス・ニカ,24 マット・コステロ,25 荒尾岳,28 菅原佳依,31 原修太,33 アイラ・ブラウン'],
+ '長崎':['#22365f','1 松本健児リオン,2 チェ・ジュンヨン,7 ジャレル・ブラントリー,9 森川正明,10 永野威旺,11 熊谷航,13 星川堅信,14 髙比良寛治,15 プラット聖也,18 馬場雄大,20 リーヴァイ・ランドルフ,25 アキル・ミッチェル,32 田中流嘉州,77 土屋アリスター時生'],
+ '広島':['#e04e10','0 寺嶋良,3 伊藤達哉,4 ロバーツ ケイン,8 クリストファー・スミス,10 上澤俊喜,13 ドウェイン・エバンス,21 渡部琉,23 コフィ・コーバーン,24 メイヨ ニック,30 山崎稜,31 松野遥弥,32 晴山ケビン,34 三谷桂司朗,88 佐藤涼成'],
+ '横浜BC':['#14355c','0 キャメロン・マクガスティ,2 アイザイア・リバース,6 新井楽人,7 デヴィン・ウィリアムズ,10 前野幹太,14 佐藤卓磨,18 森井健太,21 マイク・コッツァー,23 キング開,27 ウィタカ・ケンタ,30 須藤昂矢,33 並里成,34 カイル・リチャードソン'],
+ 'A千葉':['#0f1b3d','0 木田貴明,1 アレックス・デイビス,2 D.J・ニュービル,3 黒川虎徹,5 青木ブレイク,7 デレク・パードン,8 長谷川智也,9 安藤誓哉,10 コルビー・ジョーンズ,11 杉本慶,13 ブランドン・アシュリー,27 熊谷尚也,30 カイ・ソット,42 渡邉伶音'],
+ '三遠':['#c8102e','1 ワース・スミス,2 ジェイク・ヴァン・タバーゲン,7 テレンス・デイビス,10 菅澤紀行,11 浅井英矢,13 二上耀,14 湧川颯斗,15 兪龍海,20 根本大,21 ヴィット・ブラウン,23 リヴァース怜央,24 佐々木隆成,28 津屋一球,33 児玉ジュニア,55 ジョシュ・ハレルソン'],
+ '滋賀':['#0a5bb0','0 ザック・オーガスト,3 佐藤瑠一シャンドレイ,4 ライアン・クリーナー,6 岡田泰希,7 游艾喆,10 駒水大雅ジャック,11 駒沢颯,12 須藤タイレル拓,13 岩下准平,14 西田陽成,16 野本大智,20 ゼイビア・スニード,21 田原隆徳,25 江原信太朗'],
+ '島根':['#222222','4 ニック・ケイ,5 新井翔太,6 北川弘,7 介川アンソニー翔,9 デクスター・デニス,11 中村太地,14 ジェームズ・マイケル・マカドゥ,15 白濱僚祐,17 横地聖真,20 上田隼輔,21 納見悠仁,22 飯尾文哉,29 マーク・アルーホリー,75 井上宗一郎,77 岡田侑大'],
+ '茨城':['#1a50a8','0 ラウリー・アルキンズ,1 レイ・パークスジュニア,2 福澤晃平,3 長谷川暢,4 ヴィック・ロー,5 小島元基,7 フィン・ディレイニー,8 吉井裕鷹,10 陳岡流羽,11 ティム・ソアレス,12 赤間賢人,13 中村功平,15 前田怜緒,34 渡邉飛勇'],
+ '宇都宮':['#f0bf00','0 田臥勇太,3 トレイ・ケル,6 比江島慎,7 小川敦也,9 遠藤祐亮,10 竹内公輔,12 高島紳司,13 渡邉裕規,15 石川裕大,17 星川開聖,18 鵤誠司,23 オーティス・フレイジャー,24 荒川颯,26 エルジー・ギル,32 市岡ショーン,33 ギャビン・エドワーズ,42 アイザック・フォトゥ,44 イアン・ミラー'],
+ '京都':['#1f9bbd','1 水野幹太,3 澁田怜音,7 西部秀馬,10 チャールズ・ジャクソン,13 前田悟,14 岸本隆一,15 川嶋勇人,16 渡辺竜之佑,20 マイケル・フィリップス,23 デメトレ・リバース,32 アンジェロ・カロイアロ,39 ホール百音アレックス'],
 };
 // 日程。[id, 開始, ホーム, アウェイ, 会場]。時刻が変わったら時刻だけ直す（idは予想の保存先の名前なので、変えない・使い回さない）
 const DAYS={
@@ -171,6 +211,10 @@ const FOREIGN='メイヨ ニック,ファーダウス・アイマク,ルーカ�
 // 2027-01-01〜03：GAME1は日本人選手だけ。GAME2は1日で日本人10人・それ以外3人まで
 const LIMIT={'2027-01-01':{j:99,f:0},'2027-01-02':{j:99,f:0},'2027-01-03':{j:10,f:3}};
 const label=d=>{const[,m,n]=d.split('-').map(Number);return m+'/'+n};
+
+// チームのロゴは複製せず、公式サイトの画像をそのまま表示する。読めなければ名前だけになる
+const LOGO={'神戸':'ns','信州':'bw','川崎':'kb','秋田':'an','A東京':'at','群馬':'gc','北海道':'lh','仙台':'se','富山':'tg','東京SR':'sr','名古屋D':'dd','三河':'sm','佐賀':'sg','大阪':'oe','琉球':'rg','千葉J':'cj','長崎':'nv','広島':'hd','横浜BC':'yb','A千葉':'ac','三遠':'sn','滋賀':'ls','島根':'ss','茨城':'ir','宇都宮':'ub','京都':'kh'};
+const logo=t=>`<img class="logo" src="https://www.bleague.jp/files/user/common/img/logo/2026/m/${LOGO[t]}.png" alt="" width="76" height="76" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -259,29 +303,29 @@ const readPick=id=>$(id).value[0]==='*'?$(id+'-x').value.trim():$(id).value;
 const row=(id,label,body)=>`<div class="row"><label for="${id}">${label}</label>${body}</div>`;
 const num=(id,v,hint)=>`<input class="num" id="${id}" type="text" inputmode="numeric" maxlength="3" value="${v??''}" placeholder="${hint}">`;
 const head=(g,t)=>`<div class="meta"><span><b>${g.time}</b> 開始</span><span>${t}・${g.place}</span></div>`;
-const vs=g=>`<h2>${g.h} vs ${g.a}</h2>`;
+const vs=(g,r)=>`<h2 class="card"><span class="${r&&r.h<r.a?'lose':''}">${logo(g.h)}${g.h}</span> <span class="mid${r?' pts':''}">${r?`${r.h} − ${r.a}`:'vs'}</span> <span class="${r&&r.a<r.h?'lose':''}">${logo(g.a)}${g.a}</span></h2>`;
 const team=(g,w)=>w==='h'?g.h:w==='a'?g.a:'−';
-const show=(g,p)=>p&&p.w?`<p class="pick">${team(g,p.w)}の勝ち${p.m?`・${p.m}点差`:''}</p><p>最大得点者：${esc(p.s||'−')}${p.p?`（${p.p}点）`:''}</p>`:'<p>予想は保存されていません。</p>';
+const show=(g,p)=>p&&p.w?`<div class="pickbox"><p class="pick">${team(g,p.w)}の勝ち${p.m?`・${p.m}点差`:''}</p><p>最大得点者：<b>${esc(p.s||'−')}</b>${p.p?`（${p.p}点）`:''}</p></div>`:'<p>予想は保存されていません。</p>';
 
 function form(g){
   const p=cleanPick(draft[g.id]),k=g.id;
-  const btn=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${TEAMS[t][0]}">${t}<small>${l}</small></button>`;
+  const btn=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${TEAMS[t][0]}">${logo(t)}${t}<small>${l}</small></button>`;
   return `<section>${head(g,'開始時刻に締切')}<div class="teams">${btn('h',g.h,'ホーム')}${btn('a',g.a,'アウェイ')}</div>
   ${row(k+'-m','得点差',`<div class="step"><button data-step="-1" data-g="${k}" aria-label="得点差を1減らす">−</button>${num(k+'-m',p.m,'点差')}<button data-step="1" data-g="${k}" aria-label="得点差を1増やす">＋</button></div>`)}
   ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ',p))}${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
   <p class="state" id="${k}-st"></p><button data-save="${k}" style="margin-top:8px">この試合を保存</button></section>`;
 }
-const rule=()=>{const l=LIMIT[day];return l?`<p class="note" style="margin:0 4px 12px"><b>${l.f?'GAME2':'GAME1'}</b>：最大得点者は${l.f?`日本人${l.j}人・外国籍など${l.f}人までです。`:'日本人選手だけ選べます。'}${l.f?'<br><b id="cnt"></b>':''}</p>`:''};
+const rule=()=>{const l=LIMIT[day];return l?`<p class="rule"><b>${l.f?'GAME2':'GAME1'}</b>：最大得点者は${l.f?`日本人${l.j}人・外国籍など${l.f}人までです。`:'日本人選手だけ選べます。'}${l.f?'<br><b id="cnt"></b>':''}</p>`:''};
 const mine=()=>rule()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
 function check(){
-  return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${total(w,shown())}点</td>`).join('')}</tr></tbody></table><button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
+  return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${total(w,shown())}点</td>`).join('')}</tr></tbody></table><button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
     :needHand(day)?`<section><div class="msg" style="margin:0"><b>結果を手入力してください</b><br>自動でそろわなかった試合：${shown().filter(g=>!res[g.id]).map(g=>`${g.h} vs ${g.a}`).join('、')}<br>入れ終わると、まとめて採点します。</div></section>`
     :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b><br>結果は${hm(autoAt(day))}ごろに自動で確認します。</p></section>`)+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
     const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map(p=>score(p,ok?r:null)),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
-    return `<section>${head(g,'締め切りました')}${vs(g)}${r?`<p class="pick">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}<table><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?`<br>+${pt[i][f]}点`:''}${f==='s'&&pt[i].z?'<br><b style="color:#b3261e">−100点（0点）</b>':''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>
+    return `<section>${head(g,'締め切りました')}${vs(g,r)}<table><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?` <span class="pt">+${pt[i][f]}点</span>`:''}${f==='s'&&pt[i].z?' <span class="pt bad">−100点</span>':''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>
     <details id="${k}"><summary>${r?'結果を直す':needHand(g.day)?'結果を手入力する':'試合が終わったら結果を入れる'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
     ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
     ${ps.some(p=>p.s)?`<p style="margin:12px 0 4px">試合に出て0点だった選手に印を付けてください（−100点）。出場なしの選手には付けません。</p>${[...new Set(ps.map(p=>p.s).filter(Boolean))].map(s=>`<label style="display:block;padding:8px 0"><input type="checkbox" data-z="${k}" value="${esc(s)}" style="width:22px;height:22px;vertical-align:middle"${r?.z.some(x=>norm(x)===norm(s))?' checked':''}> ${esc(s)}は出場して0点</label>`).join('')}`:''}
@@ -335,7 +379,7 @@ function openPdf(){
 function record(){ // 成績：トータルと月ごと
   const line=(n,list)=>{const t=IDS.map(w=>total(w,list)),top=Math.max(...t);return `<tr><th>${n}<br><small>${list.filter(g=>dayDone(g.day)).length}試合分</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
   const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
-  return `<section><h2>成績</h2><table class="rec"><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">全試合の結果がそろった日だけを足しています。</p></section>
+  return `<section><h2>成績</h2><table class="rec wide"><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">全試合の結果がそろった日だけを足しています。</p></section>
   <section><h2>採点のルール</h2><ul><li>勝者：100点</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
