@@ -347,11 +347,11 @@ function check(){
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
     const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map(p=>score(p,ok?r:null)),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
-    return `<section>${head(g,'締め切りました')}${vs(g,r)}<table><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?` <span class="pt">+${pt[i][f]}点</span>`:''}${f==='s'&&pt[i].z?' <span class="pt bad">−100点</span>':''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>
-    <details id="${k}"><summary>${r?'結果を直す':needHand(g.day)?'結果を手入力する':'試合が終わったら結果を入れる'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
+    return `<section>${head(g,'締め切りました')}${vs(g,r)}<table><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?` <span class="pt">+${pt[i][f]}点</span>`:''}${f==='s'&&pt[i].z?' <span class="pt bad">−100点</span>':''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>${r||needHand(g.day)?`
+    <details id="${k}"><summary>${r?'結果を直す':'結果を手入力する'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
     ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
     ${ps.some(p=>p.s)?`<p style="margin:12px 0 4px">試合に出て0点だった選手に印を付けてください（−100点）。出場なしの選手には付けません。</p>${[...new Set(ps.map(p=>p.s).filter(Boolean))].map(s=>`<label style="display:block;padding:8px 0"><input type="checkbox" data-z="${k}" value="${esc(s)}" style="width:22px;height:22px;vertical-align:middle"${r?.z.some(x=>norm(x)===norm(s))?' checked':''}> ${esc(s)}は出場して0点</label>`).join('')}`:''}
-    <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">結果を保存</button></details></section>`}).join('');
+    <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">結果を保存</button></details>`:''}</section>`}).join('');
 }
 // 1日分のPDF。端末の文字で絵に描き、JPEGをPDFに包む（A4縦・外部の部品は使わない）。
 // ロゴは公式サイトの画像を直接表示しているだけで絵に描き込めないため、チームの色を使う
