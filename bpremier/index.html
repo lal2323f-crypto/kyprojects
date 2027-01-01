@@ -353,40 +353,49 @@ function check(){
     ${ps.some(p=>p.s)?`<p style="margin:12px 0 4px">試合に出て0点だった選手に印を付けてください（−100点）。出場なしの選手には付けません。</p>${[...new Set(ps.map(p=>p.s).filter(Boolean))].map(s=>`<label style="display:block;padding:8px 0"><input type="checkbox" data-z="${k}" value="${esc(s)}" style="width:22px;height:22px;vertical-align:middle"${r?.z.some(x=>norm(x)===norm(s))?' checked':''}> ${esc(s)}は出場して0点</label>`).join('')}`:''}
     <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">結果を保存</button></details></section>`}).join('');
 }
-// 1日分のPDF。端末の文字で絵に描き、JPEGをPDFに包む（A4横・外部の部品は使わない）
+// 1日分のPDF。端末の文字で絵に描き、JPEGをPDFに包む（A4縦・外部の部品は使わない）。
+// ロゴは公式サイトの画像を直接表示しているだけで絵に描き込めないため、チームの色を使う
 function pdfPages(d){
-  const W=1123,H=794,X=45,RH=28,cw=[155,98,118,129,336,114,83],cx=cw.map((_,i)=>X+cw.slice(0,i).reduce((a,b)=>a+b,0)),R=cx[6]+cw[6];
-  const list=GAMES.filter(g=>g.day===d),[yy,mm,dd]=d.split('-').map(Number),pages=[];let c,y;
-  const text=(t,x,y,w,o={})=>{let z=o.size||14;const set=()=>c.font=`${o.bold?'bold ':''}${z}px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif`;set();while(z>7&&c.measureText(t).width>w){z-=.5;set()} // 入らない名前は縮めて1行に
-    c.fillStyle=o.color||'#17181c';c.textAlign=o.right?'right':'left';c.textBaseline='middle';c.fillText(t,o.right?x+w:x,y);return c.measureText(t).width};
-  const box=(x,y,w,h,fill)=>{if(fill){c.fillStyle=fill;c.fillRect(x,y,w,h)}c.strokeStyle='#333';c.lineWidth=1;c.strokeRect(x,y,w,h)};
-  const cell=(i,y,t,o={})=>{box(cx[i],y,cw[i],RH,o.fill);let w=cw[i]-12;if(o.mark)w-=text(o.mark,cx[i]+6,y+RH/2,cw[i]-12,{right:true,bold:true,color:o.mark==='×'?'#777':'#d0160a'})+5;text(String(t),cx[i]+6,y+RH/2,w,o)};
-  const page=()=>{const e=document.createElement('canvas');e.width=W*2;e.height=H*2;c=e.getContext('2d');c.scale(2,2);c.fillStyle='#fff';c.fillRect(0,0,W,H);pages.push(e);y=40;
-    if(pages.length===1){text('B.PREMIER 2026-27 試合予想　答え合わせ',X,y+10,800,{size:22,bold:true});text(`${yy}年${mm}月${dd}日（${list.length}試合）`,X,y+36,800);y+=52}
-    ['試合','名前','勝者','得点差','最大得点者','点数','合計'].forEach((t,i)=>cell(i,y,t,{bold:true,fill:'#eee'}));y+=RH};
+  const W=794,H=1123,X=30,CW=W-X*2,CH=140,GAP=10,INK='#14161d',SUB='#565a66',LINE='#dfe2e8',OK='#0b6b45',NG='#b3261e',COL=['#1f5fd0','#c2560a'],TINT=['#eef3fd','#fdf2e8'];
+  const L=172,cols=[['',72],['勝者',88],['得点差',80],['最大得点者',172],['その点数',74],['合計',76]],list=GAMES.filter(g=>g.day===d),[yy,mm,dd]=d.split('-').map(Number),wd='日月火水木金土'[new Date(Date.UTC(yy,mm-1,dd)).getUTCDay()],pages=[];let c,y;
+  const text=(t,x,y,w,o={})=>{let z=o.size||13;t=String(t);const set=()=>c.font=`${o.bold?'bold ':''}${z}px ${o.num?'"DIN Alternate","Avenir Next Condensed",':''}"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif`;set();while(z>7&&c.measureText(t).width>w){z-=.5;set()} // 入らない名前は縮めて1行に
+    c.fillStyle=o.color||INK;c.textBaseline='middle';c.textAlign=o.align||'left';c.fillText(t,o.align==='center'?x+w/2:o.align==='right'?x+w:x,y)};
+  const box=(x,y,w,h,r,fill,line)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=line;c.lineWidth=1;c.stroke()}};
+  const page=()=>{const e=document.createElement('canvas');e.width=W*2;e.height=H*2;c=e.getContext('2d');c.scale(2,2);c.fillStyle='#eceef2';c.fillRect(0,0,W,H);pages.push(e);
+    if(pages.length===1){ // 表紙の帯と1日の合計
+      c.fillStyle=INK;c.fillRect(0,0,W,156);c.save();c.beginPath();c.rect(0,0,W,156);c.clip();c.lineWidth=3;c.strokeStyle='#ffffff22';c.beginPath();c.arc(W-70,34,150,0,7);c.stroke();c.strokeStyle='#d8350f';c.beginPath();c.arc(W-70,34,56,0,7);c.stroke();c.restore();
+      text('B.PREMIER 2026-27 試合予想',X,30,400,{color:'#c9ccd6'});text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,60,420,{size:27,bold:true,color:'#fff'});text(`${list.length}試合`,X,88,300,{color:'#c9ccd6'});
+      IDS.forEach((w,i)=>{const bw=(CW-12)/2,x=X+i*(bw+12);box(x,104,bw,78,12,'#fff',LINE);c.save();box(x,104,bw,78,12);c.clip();c.fillStyle=COL[i];c.fillRect(x,104,8,78);c.restore();text(WHO[w],x+26,143,130,{size:19,bold:true,color:COL[i]});text(total(w,list)+'点',x+150,144,bw-172,{size:38,bold:true,num:true,align:'right'})});y=196}
+    else{text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,28,500,{size:16,bold:true});y=46}};
   page();
   for(const g of list){
-    if(y+RH*3>H-35)page();
-    const on=started(g),r=on?res[g.id]:null,top=y;
-    box(cx[0],y,cw[0],RH*3);text(`${g.h} vs ${g.a}`,cx[0]+6,y+20,cw[0]-12,{bold:true});text(`${g.time}　${g.place}`,cx[0]+6,y+42,cw[0]-12);text(r?`${r.h} − ${r.a}`:'',cx[0]+6,y+64,cw[0]-12,{bold:true});
-    IDS.forEach((w,i)=>{const p=on?open[g.id]?.[w]:w===me.who?saved[g.id]:null,q=score(p,r),m=v=>r?(v<0?'−'+-v:v?'+'+v:'×'):'';
-      cell(1,y,WHO[w],{bold:true,fill:i?'#ffdcb8':'#cfe3ff'});
-      if(p&&p.w){cell(2,y,team(g,p.w),{mark:m(q.w)});cell(3,y,p.m?p.m+'点差':'−',{mark:m(q.m)});cell(4,y,p.s||'−',{mark:m(q.s||q.z)});cell(5,y,p.p?p.p+'点':'−',{mark:m(q.p)})}
-      else{cell(2,y,on||w===me.who?'予想なし':'ひみつ',{color:'#777'});for(const k of[3,4,5])cell(k,y,'')}
-      cell(6,y,r?q.sum+'点':'',{bold:true,right:true,color:'#d0160a'});y+=RH});
-    cell(1,y,'結果',{bold:true,fill:'#f4f4f4'});(r?[team(g,r.h>r.a?'h':'a'),Math.abs(r.h-r.a)+'点差',r.s.join('、'),r.p+'点','']:[on?'結果待ち':'試合前','','','','']).forEach((t,i)=>cell(i+2,y,t,{fill:'#f4f4f4'}));y+=RH;
-    c.lineWidth=2.5;c.beginPath();c.moveTo(X,y);c.lineTo(R,y);c.stroke();
+    if(y+CH>H-24)page();
+    const r=started(g)?res[g.id]:null,ok=dayDone(d);
+    box(X,y,CW,CH,12,'#fff',LINE);
+    // 左：チームと得点
+    text(g.time,X+14,y+17,60,{size:15,bold:true,num:true});text(g.place,X+66,y+17,L-76,{size:12,color:SUB,align:'right'});
+    [[g.h,r?.h,r&&r.h>r.a],[g.a,r?.a,r&&r.a>r.h]].forEach(([t,n,win],i)=>{const yy=y+56+i*46;box(X+14,yy-15,6,30,3,TEAMS[t][0]);text(t,X+28,yy,84,{size:18,bold:!r||win,color:r&&!win?SUB:INK});text(n??'−',X+110,yy+1,L-120,{size:30,bold:true,num:true,align:'right',color:r&&!win?'#7c808c':INK})});
+    c.fillStyle=LINE;c.fillRect(X+L,y+10,1,CH-20);
+    // 右：2人の予想と結果
+    const x0=X+L+8,cx=cols.map((_,i)=>x0+cols.slice(0,i).reduce((a,b)=>a+b[1],0)),rw=cols.reduce((a,b)=>a+b[1],0)-12;
+    cols.forEach(([t,w],i)=>text(t,cx[i],y+13,w-4,{size:12,color:SUB,align:i?'center':'left'}));
+    IDS.forEach((w,i)=>{const p=open[g.id]?.[w],q=score(p,ok?r:null),yy=y+25+i*41;box(x0,yy,rw,39,7,TINT[i]);text(WHO[w],cx[0]+8,yy+19,62,{size:13,bold:true,color:COL[i]});
+      if(!p||!p.w){text('予想なし',cx[1]+12,yy+19,200,{color:SUB})}
+      else [[team(g,p.w),q.w],[p.m?p.m+'点差':'−',q.m],[p.s||'−',q.s||q.z],[p.p?p.p+'点':'−',q.p]].forEach(([t,v],k)=>{const a=cx[k+1],b=cols[k+1][1]-4;text(t,a,yy+(v?11:20),b,{size:15,bold:!!v,align:'center',color:v>0?OK:v<0?NG:INK});
+        if(v){const s=(v>0?'+':'−')+Math.abs(v)+'点';box(a+b/2-27,yy+21,54,16,8,v>0?'#d3eddf':'#fbdcd8');text(s,a,yy+29.5,b,{size:12,bold:true,align:'center',color:v>0?OK:NG})}});
+      if(ok)text(String(q.sum).replace('-','−')+'点',cx[5]-4,yy+19,cols[5][1]-12,{size:19,bold:true,num:true,align:'right',color:q.sum<0?NG:INK})});
+    const yr=y+124;text('結果',cx[0]+8,yr,60,{size:13,bold:true});
+    (r?[team(g,r.h>r.a?'h':'a'),Math.abs(r.h-r.a)+'点差',r.s.join('、'),r.p+'点']:['−','−','−','−']).forEach((t,k)=>text(t,cx[k+1],yr,cols[k+1][1]-4,{size:15,bold:true,align:'center'}));
+    y+=CH+GAP;
   }
-  if(y+80>H-25)page();y+=16;
-  const n=list.filter(g=>started(g)&&res[g.id]).length;
-  [[X,190,`${mm}月${dd}日の合計`,`${n}試合分`,'#eee'],...IDS.map((w,i)=>[X+190+i*150,150,WHO[w],total(w,list)+'点',i?'#ffdcb8':'#cfe3ff'])].forEach(([x,w,a,b,f],i)=>{box(x,y,w,RH,f);text(a,x+8,y+RH/2,w-16,{bold:true});box(x,y+RH,w,34);text(b,x+8,y+RH+17,w-16,{bold:true,size:i?19:14})});
+  pages.forEach((e,i)=>{c=e.getContext('2d');text(`${i+1} / ${pages.length}`,X,H-12,CW,{size:11,color:SUB,align:'right'})});
   return pages;
 }
 function makePdf(d){
   const jpg=pdfPages(d).map(e=>({w:e.width,h:e.height,b:atob(e.toDataURL('image/jpeg',.9).split(',')[1])}));
   const n=jpg.length,obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${n}/Kids[${jpg.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
-  jpg.forEach((j,i)=>{const k=3+i*3,draw='q 841.89 0 0 595.28 0 0 cm /I Do Q';
-    obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.89 595.28]/Resources<</XObject<</I ${k+2} 0 R>>>>/Contents ${k+1} 0 R>>`,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`,`<</Type/XObject/Subtype/Image/Width ${j.w}/Height ${j.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.b.length}>>\nstream\n${j.b}\nendstream`)});
+  jpg.forEach((j,i)=>{const k=3+i*3,draw='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${k+2} 0 R>>>>/Contents ${k+1} 0 R>>`,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`,`<</Type/XObject/Subtype/Image/Width ${j.w}/Height ${j.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.b.length}>>\nstream\n${j.b}\nendstream`)});
   let out='%PDF-1.4\n';const at=obj.map((o,i)=>{const a=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return a}),x=out.length;
   out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
   return new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'});
