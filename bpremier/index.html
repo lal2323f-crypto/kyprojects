@@ -49,39 +49,30 @@ summary{min-height:46px;padding:10px 0;font-weight:700;cursor:pointer}
 .note{font-size:14px;color:var(--sub)}
 .plain{width:auto;min-height:44px;border:0;background:none;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
 ul{margin:0;padding-left:1.2em}
+nav{position:sticky;top:0;z-index:2;background:var(--ink);display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{border:0;border-radius:0;background:none;color:#fff;min-height:54px;padding:6px 2px;border-bottom:5px solid transparent}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);border-bottom-color:var(--hot)}
+nav small{display:block;font-size:12px;font-weight:400;line-height:1.2}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.who button{min-height:84px;font-size:20px}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px}
+.pick{font-size:20px;font-weight:700;margin:0}
 </style>
 </head>
 <body>
-<header><div><h1>B.PREMIER 予想</h1><p>2027年1月1日の3試合（お試し版）</p></div></header>
+<header><div><h1>B.PREMIER 予想</h1><p id="sub">2027年1月1日の3試合</p></div></header>
+<nav id="tabs" role="tablist" hidden></nav>
 <main>
 <div class="msg" id="msg" role="status"></div>
-<section>
-  <label for="name"><b>あなたの名前</b></label>
-  <input id="name" maxlength="12" placeholder="相手に見える名前" autocomplete="nickname">
-</section>
-<div id="games"></div>
-<section>
-  <h2>相手に送る</h2>
-  <p>送ったリンクを相手が開くと、あなたの予想が届きます。中身は試合開始まで画面に出ません。</p>
-  <div class="share">
-    <button class="line" id="line">LINEで送る</button>
-    <button id="copy">リンクをコピー</button>
-    <input id="url" readonly aria-label="送るリンク" hidden>
-  </div>
-  <p class="state" id="sent"></p>
-</section>
-<section>
-  <h2>得点</h2>
-  <div id="score"></div>
-  <details><summary>採点のルール（仮）</summary>
-    <ul><li>勝者が当たり：3点</li><li>得点差がぴったり：3点、誤差3点以内：1点（勝者も当たったときだけ）</li><li>最大得点者が当たり：2点（同点ならだれでも正解）</li><li>最大得点者の点数がぴったり：2点</li></ul>
-  </details>
-</section>
-<p class="note" style="margin-top:16px">個人で作った非公式のページです。予想はこのスマホのブラウザにだけ保存されます。選手名簿はウィキペディア日本語版（2027年1月1日時点）をもとにしています。欠場などは反映していません。</p>
+<div id="view"></div>
+<p class="note" style="margin-top:16px">個人で作った非公式のページです。選手名簿はウィキペディア日本語版（2027年1月1日時点）をもとにしています。欠場などは反映していません。</p>
+<button class="plain" id="out" hidden>名前を選び直す</button>
 </main>
 <script>
 {
-// 日程と名簿。次の節はここを差し替える
+// 共有の保存先。期末テストなどと同じFirebaseの results/ の下を使う（ほかのアプリの記録には触らない）
+// key_人={k} 番号のハッシュ ／ p_試合_人={v,ts} 予想 ／ r_試合={v,ts} 結果。ts は保存先の時計
+const DB='https://quiz-as-20efb-default-rtdb.asia-southeast1.firebasedatabase.app/results/bpremier';
+const WHO={yoshihiro:'よしひろ',kyohei:'きょうへい'},IDS=Object.keys(WHO);
 const TEAMS={
  '神戸':['#1d8a4b','00 ファーダウス・アイマク,1 中野司,3 小川麻斗,4 寺園脩斗,8 八村阿蓮,12 木村圭吾,13 道原紀晃,17 山口颯斗,22 ルーカス・サレー,23 ヨーリ・チャイルズ,24 中島三千哉,30 金田龍弥,- ケーシー・プレイサー'],
  '信州':['#e0b000','0 キーボン・ハリス,3 エリエット・ドンリー,5 土家大輝,6 古川孝敏,11 小栗瑛哉,13 マーカス・リー,14 星野京介,15 河田チリジ,22 トビンマーカス海舟,24 マイク・ダウム,27 東海林奨,44 加藤ダニエル'],
@@ -89,60 +80,65 @@ const TEAMS={
  '秋田':['#e0348b','0 トロイ・マーフィージュニア,2 栗原翼,5 田口成浩,6 赤穂雷太,7 堀田尚秀,10 ヤニー・ウェッツェル,11 ジャオ・バイチン,12 元田大陽,13 マーク・スミス,17 中山拓哉,18 岩屋頼,27 アンジェロ・チョル,33 小松亮太'],
  'A東京':['#b3122a','1 ディー・ジェイ・ホグ,2 大倉颯太,3 テーブス海,5 中村浩陸,9 安藤周人,10 ザック・バランスキー,11 キヨンテ・ジョンソン,17 飯田遼,21 平岩玄,22 ライアン・ロシター,47 ラクラン・オルブリッチ,75 小酒部泰暉'],
  '群馬':['#e8a200','0 藤井祐眞,1 コー・フリッピン,4 トレイ・ジョーンズ,6 中村拓人,8 ケリー・ブラックシアー・ジュニア,9 辻直人,14 スタンリー・ジョンソン,15 エージェー・エドゥ,16 淺野ケニー,28 鶴巻啓太,29 細川一輝,55 谷口大智']};
+// 時刻が変わったら at と time だけ直す（id はそのまま）
 const GAMES=[
- {id:'0101a',at:'2027-01-01T14:05:00+09:00',time:'14:05',h:'神戸',a:'信州',place:'Gアリ'},
- {id:'0101b',at:'2027-01-01T15:05:00+09:00',time:'15:05',h:'川崎',a:'秋田',place:'とどろき'},
- {id:'0101c',at:'2027-01-01T17:05:00+09:00',time:'17:05',h:'A東京',a:'群馬',place:'トヨタA'}];
+ {id:'202701011405a',at:'2027-01-01T14:05:00+09:00',time:'14:05',h:'神戸',a:'信州',place:'Gアリ',old:'0101a'},
+ {id:'202701011505a',at:'2027-01-01T15:05:00+09:00',time:'15:05',h:'川崎',a:'秋田',place:'とどろき',old:'0101b'},
+ {id:'202701011705a',at:'2027-01-01T17:05:00+09:00',time:'17:05',h:'A東京',a:'群馬',place:'トヨタA',old:'0101c'}];
 
-const KEY='bpremier-0101',$=i=>document.getElementById(i);
+const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const half=s=>String(s??'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
 const int=(v,lo,hi)=>{const n=parseInt(v,10);return n>=lo&&n<=hi?n:null};
-const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
-const started=g=>Date.now()>=Date.parse(g.at);
+const str=v=>typeof v==='string'?v.trim().slice(0,40):'';
 const norm=s=>s.replace(/[\s・･]/g,'');
+const started=g=>Date.now()>=Date.parse(g.at);
+const cleanPick=p=>{p=p&&typeof p==='object'?p:{};return{w:p.w==='h'||p.w==='a'?p.w:null,m:int(p.m,1,99),s:str(p.s),p:int(p.p,1,99)}};
+const cleanRes=r=>{if(!r||typeof r!=='object')return null;const h=int(r.h,0,250),a=int(r.a,0,250),p=int(r.p,1,99),s=(Array.isArray(r.s)?r.s:[]).map(str).filter(Boolean).slice(0,2);
+  return h===null||a===null||h===a||p===null||!s.length?null:{h,a,p,s}};
+const parse=(t,f)=>{try{return f(JSON.parse(t))}catch{return null}};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
 
-// 保存データもリンクの中身も、ここで形をそろえてから使う
-const cleanPick=p=>{p=p&&typeof p==='object'?p:{};return{w:p.w==='h'||p.w==='a'?p.w:null,m:int(p.m,1,99),s:str(p.s,40),p:int(p.p,1,99)}};
-const cleanRes=r=>{if(!r||typeof r!=='object')return null;const h=int(r.h,0,250),a=int(r.a,0,250),p=int(r.p,1,99);
-  const s=(Array.isArray(r.s)?r.s:[]).map(x=>str(x,40)).filter(Boolean).slice(0,3);
-  return h===null||a===null||h===a||p===null||!s.length?null:{h,a,p,s,t:Number(r.t)||0}};
-const each=(o,f)=>{const out={};o=o&&typeof o==='object'?o:{};for(const g of GAMES){const v=f(o[g.id]);if(v)out[g.id]=v}return out};
-const cleanOther=o=>({name:str(o.name,12)||'相手',t:Number(o.t)||0,picks:each(o.picks,cleanPick)});
-
-let raw={},canSave=true,note='';
-try{raw=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}
-const S={id:str(raw.id,20)||Math.random().toString(36).slice(2,12),name:str(raw.name,12),picks:each(raw.picks,cleanPick),res:each(raw.res,cleanRes),others:{},sent:str(raw.sent,2000)};
-for(const[k,v]of Object.entries(raw.others||{}))S.others[k]=cleanOther(v);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{canSave=false}};
-
-const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-const stamp=()=>JSON.stringify([S.name,S.picks,S.res]);
-// openExternalBrowser=1: LINEの中のブラウザは保存先が別なので、いつものブラウザで開かせる
-const link=()=>location.origin+location.pathname+'?openExternalBrowser=1#y'+enc({v:1,id:S.id,name:S.name,t:Date.now(),picks:S.picks,res:S.res});
-
-function receive(){
-  const m=location.hash.match(/^#y([\w-]+)$/);if(!m)return;
-  history.replaceState(null,'',location.pathname);
-  let d;try{d=dec(m[1]);if(d.v!==1||!str(d.id,20))throw 0}catch{note='リンクを読めませんでした。もう一度送ってもらってください。';return}
-  const id=str(d.id,20);
-  if(id===S.id){note='これは自分のリンクです。相手に送ってください。';return}
-  const o=cleanOther(d),old=S.others[id];
-  const res=each(d.res,cleanRes);
-  for(const k in res)if(!S.res[k]||res[k].t>S.res[k].t)S.res[k]=res[k];
-  if(old&&old.t>o.t){note=o.name+'さんの予想は、もっと新しいものが届いています。';return}
-  S.others[id]=o;note=o.name+'さんの予想が届きました。';
-}
-
+let me=load('bp-me'),tab='',note='',busy=false;      // me={who,k}
+if(!me||!WHO[me.who]||!/^[0-9a-f]{64}$/.test(me.k))me=null;
+let draft={},saved={},open={},done={},res={},named={};  // saved=自分の保存済み open=開始後の2人分 named=番号を決めた人
+const same=(a,b)=>JSON.stringify(cleanPick(a))===JSON.stringify(cleanPick(b));
+const dirty=()=>GAMES.filter(g=>!started(g)&&!same(draft[g.id],saved[g.id]));
 const full=p=>p&&p.w&&p.m&&p.s&&p.p;
-function points(p,r){
-  const out={w:0,m:0,s:0,p:0};if(!p||!r)return out;
-  const d=r.h-r.a,w=d>0?'h':'a',gap=Math.abs(d);
-  if(p.w===w){out.w=3;if(p.m)out.m=p.m===gap?3:Math.abs(p.m-gap)<=3?1:0}
-  if(p.s&&r.s.some(x=>norm(x)===norm(p.s)))out.s=2;
-  if(p.p===r.p)out.p=2;
-  return out;
+
+async function api(path,method='GET',body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const r=await fetch(DB+(path&&'/'+path)+'.json',{method,signal:c.signal,headers:body===undefined?undefined:{'Content-Type':'application/json'},cache:'no-store',body:body===undefined?undefined:JSON.stringify(body)});
+    if(!r.ok)throw Error(r.status);return await r.json()}
+  finally{clearTimeout(t)}
 }
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+const NOW={'.sv':'timestamp'};
+async function sync(){ // 相手の予想は、開始時刻を過ぎるまで画面に渡さない
+  const d=await api('')||{},pick=(g,w)=>{const x=d[`p_${g.id}_${w}`];return x&&x.ts<Date.parse(g.at)?parse(x.v,cleanPick):null}; // 締切後の保存は無効
+  named=Object.fromEntries(IDS.map(w=>[w,d['key_'+w]?.k]).filter(x=>typeof x[1]==='string'));
+  res={};
+  for(const g of GAMES){
+    const v=parse(d['r_'+g.id]?.v,cleanRes);if(v)res[g.id]=v;
+    done[g.id]=Object.fromEntries(IDS.map(w=>[w,!!pick(g,w)]));
+    if(started(g))open[g.id]=Object.fromEntries(IDS.map(w=>[w,pick(g,w)]));
+    const m=me&&pick(g,me.who),clean=same(draft[g.id],saved[g.id]);
+    if(m){saved[g.id]=m;if(clean||started(g))draft[g.id]=m}
+  }
+}
+const NET='通信できませんでした。電波を確かめて、もう一度試してください。';
+
+function points(p,r){
+  const o={w:0,m:0,s:0,p:0};if(!p||!r)return o;
+  const gap=Math.abs(r.h-r.a);
+  if(p.w===(r.h>r.a?'h':'a')){o.w=3;if(p.m)o.m=p.m===gap?3:Math.abs(p.m-gap)<=3?1:0}
+  if(p.s&&r.s.some(x=>norm(x)===norm(p.s)))o.s=2;
+  if(p.p===r.p)o.p=2;return o;
+}
+const total=w=>GAMES.reduce((t,g)=>t+Object.values(points(open[g.id]?.[w],res[g.id])).reduce((a,b)=>a+b,0),0);
+
 const roster=t=>TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
 function picker(g,id,val,first){
   const all=[g.h,g.a].flatMap(roster).map(x=>x.name),other=val&&!all.includes(val);
@@ -152,98 +148,111 @@ function picker(g,id,val,first){
 const readPick=id=>$(id).value==='*'?$(id+'-x').value.trim():$(id).value;
 const row=(id,label,body)=>`<div class="row"><label for="${id}">${label}</label>${body}</div>`;
 const num=(id,v,hint)=>`<input class="num" id="${id}" type="text" inputmode="numeric" maxlength="3" value="${v??''}" placeholder="${hint}">`;
+const head=(g,t)=>`<div class="meta"><span><b>${g.time}</b> 開始</span><span>${t}・${g.place}</span></div>`;
+const vs=g=>`<h2>${g.h} vs ${g.a}</h2>`;
+const team=(g,w)=>w==='h'?g.h:w==='a'?g.a:'−';
+const show=(g,p)=>p&&p.w?`<p class="pick">${team(g,p.w)}の勝ち${p.m?`・${p.m}点差`:''}</p><p>最大得点者：${esc(p.s||'−')}${p.p?`（${p.p}点）`:''}</p>`:'<p>予想は保存されていません。</p>';
 
 function form(g){
-  const p=S.picks[g.id]||cleanPick(),k=g.id;
-  const team=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${TEAMS[t][0]}">${t}<small>${l}</small></button>`;
-  return `<p class="note">勝つと思うほうを押してください</p><div class="teams">${team('h',g.h,'ホーム')}${team('a',g.a,'アウェイ')}</div>
+  const p=cleanPick(draft[g.id]),k=g.id;
+  const btn=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${TEAMS[t][0]}">${t}<small>${l}</small></button>`;
+  return `<section>${head(g,'開始時刻に締切')}<div class="teams">${btn('h',g.h,'ホーム')}${btn('a',g.a,'アウェイ')}</div>
   ${row(k+'-m','得点差',`<div class="step"><button data-step="-1" data-g="${k}" aria-label="得点差を1減らす">−</button>${num(k+'-m',p.m,'点差')}<button data-step="1" data-g="${k}" aria-label="得点差を1増やす">＋</button></div>`)}
-  ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ'))}
-  ${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
-  <p class="state" id="${k}-st"></p>`;
+  ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ'))}${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
+  <p class="state" id="${k}-st"></p></section>`;
 }
-function compare(g){
-  const r=S.res[g.id],ppl=[{name:S.name||'あなた',p:S.picks[g.id]},...Object.values(S.others).map(o=>({name:o.name,p:o.picks[g.id]}))];
-  const pt=ppl.map(x=>points(x.p,r));
-  const win=w=>w?(w==='h'?g.h:g.a):'−';
-  const rows=[['勝者','w',p=>win(p.w),r&&win(r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
-  return `${r?`<p style="font-size:22px;font-weight:700;margin:0">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}
-  <table><thead><tr><th></th>${ppl.map(x=>`<th>${esc(x.name)}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>
-  ${rows.map(([l,k,f,res])=>`<tr><th>${l}</th>${ppl.map((x,i)=>`<td class="${pt[i][k]?'hit':''}">${esc(f(x.p||cleanPick()))}${pt[i][k]?`<br>+${pt[i][k]}点`:''}</td>`).join('')}${r?`<td>${esc(res)}</td>`:''}</tr>`).join('')}</tbody></table>`;
+const mine=()=>GAMES.map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(GAMES.every(started)?'':'<div class="bar"><button class="main" id="save">保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
+const theirs=w=>GAMES.map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
+function check(){
+  return `<section><h2>得点</h2>${IDS.map(w=>`<div class="rank"><span>${WHO[w]}</span><span><b>${total(w)}</b> 点</span></div>`).join('')}</section>`+GAMES.map(g=>{
+    if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
+    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),pt=ps.map(p=>points(p,r)),k='r'+g.id;
+    const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
+    return `<section>${head(g,'締め切りました')}${vs(g)}${r?`<p class="pick">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}<table><thead><tr><th></th>${IDS.map(w=>`<th>${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?`<br>+${pt[i][f]}点`:''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}</tbody></table>
+    <details id="${k}"><summary>${r?'結果を直す':'試合が終わったら結果を入れる'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
+    ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
+    <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">答え合わせする</button></details></section>`}).join('')+
+  '<section><details style="border:0;margin:0"><summary>採点のルール（仮）</summary><ul><li>勝者が当たり：3点</li><li>得点差がぴったり：3点、誤差3点以内：1点（勝者も当たったときだけ）</li><li>最大得点者が当たり：2点（同点ならだれでも正解）</li><li>その点数がぴったり：2点</li></ul></details></section>';
 }
-function resultForm(g){
-  const r=S.res[g.id]||{s:[]},k='r'+g.id;
-  return `<details id="${k}"><summary>${S.res[g.id]?'結果を直す':'試合が終わったら結果を入れる'}</summary>
-  ${row(k+'-h',g.h+'の得点',num(k+'-h',r.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r.a,'合計点'))}
-  ${row(k+'-s','最大得点者',picker(g,k+'-s',r.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r.s[1]||'','いない'))}
-  ${row(k+'-p','その点数',num(k+'-p',r.p,'何点取ったか'))}
-  <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">結果を保存</button></details>`;
-}
-function status(){
-  for(const g of GAMES){const e=$(g.id+'-st');if(!e)continue;
-    const p=S.picks[g.id]||cleanPick(),left=[[p.w,'勝者'],[p.m,'得点差'],[p.s,'最大得点者'],[p.p,'その点数']].filter(x=>!x[0]).map(x=>x[1]);
-    const got=Object.values(S.others).map(o=>o.name+'さん：'+(full(o.picks[g.id])?'入力済み':o.picks[g.id]?.w?'途中まで入力':'未入力'));
-    e.textContent=(left.length?'あと '+left.join('・'):'入力できました（自動で保存）')+(got.length?'　／　'+got.join('、'):'');
-    e.className='state'+(left.length?'':' done')}
-  $('sent').textContent=S.sent?(S.sent===stamp()?'いまの内容は送る操作をしてあります。':'前に送ってから変わっています。もう一度送ってください。'):'';
-  $('msg').textContent=[note,canSave?'':'このブラウザでは保存できません。プライベートモードを切って開いてください。'].filter(Boolean).join(' ');
-}
+const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
+function pinForm(w){const neu=!named[w];
+  return `<section><h2>${WHO[w]}さん</h2><p>${neu?'はじめに4けたの番号を決めてください。ほかの人があなたの名前で入れないようにするためです。':'決めた4けたの番号を入れてください。'}</p>
+  <form id="pinf" data-w="${w}">${row('pin','番号',`<input class="num" id="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off">`)}<button class="main" style="margin-top:12px">${neu?'この番号で始める':'入る'}</button></form>
+  <button class="plain" id="back" style="margin-top:8px">名前の選択に戻る</button></section>`}
+
 let drawn='';
+const lockState=()=>GAMES.map(started).join();
+function message(){$('msg').textContent=note}
+function status(){
+  if(!$('save'))return;
+  for(const g of GAMES){const e=$(g.id+'-st');if(!e)continue;const p=cleanPick(draft[g.id]),left=[[p.w,'勝者'],[p.m,'得点差'],[p.s,'最大得点者'],[p.p,'その点数']].filter(x=>!x[0]).map(x=>x[1]);
+    e.textContent=left.length?'あと '+left.join('・'):same(p,saved[g.id])?'保存済み':'入力できました（まだ保存していません）';e.className='state'+(left.length||!same(p,saved[g.id])?'':' done')}
+  const n=dirty().length;$('save').disabled=busy;$('save').textContent=busy?'保存しています':'保存';
+  $('savest').textContent=busy?'':n?'保存していない変更があります。':Object.keys(saved).length?'保存しました。開始時刻までは直せます。':'';
+}
 function draw(){
-  drawn=GAMES.map(started).join();
-  $('games').innerHTML=GAMES.map(g=>`<section aria-label="${g.h} 対 ${g.a}"><div class="meta"><span><b>${g.time}</b> 開始</span><span>${started(g)?'締め切りました':'開始時刻に締切'}・${g.place}</span></div>${started(g)?`<h2>${g.h} vs ${g.a}</h2>`+compare(g)+resultForm(g):form(g)}</section>`).join('');
-  drawScore();
-  status();
+  drawn=lockState();message();$('tabs').hidden=!me;$('out').hidden=!me;
+  if(!me){$('view').innerHTML=gate();return}
+  if(!tab)tab=me.who;
+  $('tabs').innerHTML=[...IDS.map(w=>[w,WHO[w],w===me.who?'あなた':'見るだけ']),['check','答え合わせ','得点']].map(([i,n,s])=>`<button role="tab" data-tab="${i}" aria-selected="${tab===i}">${n}<small>${s}</small></button>`).join('');
+  $('view').innerHTML=tab===me.who?mine():tab==='check'?check():theirs(tab);status();
 }
-function drawScore(){
-  const people=[['',S.name||'あなた',S.picks],...Object.entries(S.others).map(([i,o])=>[i,o.name,o.picks])];
-  $('score').innerHTML=people.map(([i,n,ps])=>`<div class="rank"><span>${esc(n)}${i?` <button class="plain" data-del="${esc(i)}">消す</button>`:''}</span><span><b>${GAMES.reduce((t,g)=>t+(started(g)?Object.values(points(ps[g.id],S.res[g.id])).reduce((a,b)=>a+b,0):0),0)}</b> 点</span></div>`).join('')+(people.length<2?'<p class="note">相手のリンクを開くと、ここに並びます。</p>':'');
+async function refresh(quiet){
+  if(busy)return;
+  try{await sync();if(note===NET)note='';if(me&&named[me.who]!==me.k){me=null;keep('bp-me',null);note='もう一度、名前を選んでください。';draw();return}}catch{if(!quiet)note=NET}
+  const a=document.activeElement,typing=a&&$('view').contains(a)&&/INPUT|SELECT/.test(a.tagName);
+  // 入力の途中で画面を描き直さない
+  if(typing||document.querySelector('details[id][open]')||$('pinf')||(quiet&&me&&tab===me.who&&drawn===lockState())){message();status()}else draw();
 }
-const game=id=>GAMES.find(g=>g.id===id);
-function setPick(id,ch){ // 開始後は書き換えない
-  if(started(game(id))){draw();return false}
-  S.picks[id]=cleanPick({...S.picks[id],...ch});save();status();return true;
+const put=(id,ch)=>{draft[id]=cleanPick({...draft[id],...ch});keep('bp-draft-'+me.who,draft);status()};
+function enter(m){me=m;tab=m.who;saved={};draft={};keep('bp-me',m);
+  const d=load('bp-draft-'+m.who)||{},old=load('bpremier-0101')?.picks||{}; // 前の版で入れた予想は下書きとして引き継ぐ
+  for(const g of GAMES){const p=cleanPick(d[g.id]||old[g.old]);if(!same(p,null)&&!started(g))draft[g.id]=p}}
+
+async function login(w,pin){
+  const k=await hash('bpremier:'+w+':'+pin);
+  const got=(await api('key_'+w))?.k; // ほかの端末で決めていないか、直前に確かめる
+  if(!got)await api('key_'+w,'PUT',{k,ts:NOW});
+  else if(got!==k){named[w]=got;$('view').innerHTML=pinForm(w);note='番号が違います。';message();$('pin').focus();return}
+  note='';enter({who:w,k});await sync();draw();scrollTo(0,0);
 }
-$('games').addEventListener('click',e=>{
+async function savePicks(){
+  const list=dirty();if(!list.length){status();return}
+  if(list.some(g=>!full(draft[g.id])&&!cleanPick(draft[g.id]).w)){note='勝つチームを選んでから保存してください。';message();$('msg').scrollIntoView({block:'center'});return}
+  busy=true;status();
+  const ok=await Promise.all(list.map(async g=>{const p=cleanPick(draft[g.id]);
+    try{const r=await api(`p_${g.id}_${me.who}`,'PUT',{v:JSON.stringify(p),ts:NOW});if(r.ts>=Date.parse(g.at))return 'late';saved[g.id]=p;return ''}catch{return NET}}));
+  note=ok.includes(NET)?NET:ok.includes('late')?'締め切り時刻を過ぎたため、保存できない試合がありました。':'';
+  busy=false;message();status();if(note)$('msg').scrollIntoView({block:'center'});
+}
+async function saveRes(id,btn){
+  const k='r'+id,v=x=>half($(k+x).value),h=int(v('-h'),0,250),a=int(v('-a'),0,250),r=readPick(k+'-s')?cleanRes({h,a,p:v('-p'),s:[readPick(k+'-s'),readPick(k+'-s2')]}):null;
+  if(!r){$(k+'-e').textContent=h!==null&&h===a?'両チームの得点が同じです。':'両チームの得点・最大得点者・その点数を入れてください。';return}
+  const t=JSON.stringify(r);btn.disabled=true;
+  try{await api('r_'+id,'PUT',{v:t,by:me.who,ts:NOW});res[id]=r;draw()}catch{$(k+'-e').textContent=NET;btn.disabled=false}
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;draw();scrollTo(0,0);refresh(true)});
+$('view').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;
-  if(b.dataset.win){if(setPick(g,{w:b.dataset.win}))for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
-  else if(b.dataset.step){const i=$(g+'-m'),v=Math.min(99,Math.max(1,(int(i.value,1,99)||0)+Number(b.dataset.step)));if(setPick(g,{m:v}))i.value=v}
-  else if(b.dataset.res){
-    const id=b.dataset.res,k='r'+id,v=x=>half($(k+x).value),h=int(v('-h'),0,250),a=int(v('-a'),0,250);
-    const r=cleanRes({h,a,p:v('-p'),s:[readPick(k+'-s'),readPick(k+'-s2')],t:Date.now()});
-    if(!r||!readPick(k+'-s')){$(k+'-e').textContent=h!==null&&h===a?'両チームの得点が同じです。':'両チームの得点・最大得点者・その点数を入れてください。';return}
-    S.res[id]=r;save();draw()}
+  if(b.dataset.who){note='';message();$('view').innerHTML=pinForm(b.dataset.who);$('pin').focus()}
+  else if(b.id==='back'){note='';draw()}
+  else if(b.id==='save')savePicks();
+  else if(b.dataset.win){put(g,{w:b.dataset.win});for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
+  else if(b.dataset.step){const i=$(g+'-m'),v=Math.min(99,Math.max(1,(int(half(i.value),1,99)||0)+Number(b.dataset.step)));i.value=v;put(g,{m:v})}
+  else if(b.dataset.res)saveRes(b.dataset.res,b);
 });
-const half=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
-$('games').addEventListener('input',e=>{
-  const el=e.target,[id,f,x]=el.id.split('-');
+$('view').addEventListener('submit',async e=>{e.preventDefault();const pin=half($('pin').value),btn=e.target.querySelector('button');
+  if(pin.length!==4){note='数字を4けた入れてください。';message();return}
+  btn.disabled=true;try{await login(e.target.dataset.w,pin)}catch{note=NET;message()}btn.disabled=false});
+$('view').addEventListener('input',e=>{const el=e.target,[id,f]=el.id.split('-');
   if(el.tagName==='SELECT'){const o=$(el.id+'-x');o.hidden=el.value!=='*';if(!o.hidden)o.focus()}
-  if(id[0]==='r')return;
-  if(f==='s')setPick(id,{s:readPick(id+'-s')});else setPick(id,{[f]:half(el.value)});
-});
-$('games').addEventListener('change',e=>{if(e.target.classList.contains('num'))e.target.value=half(e.target.value)});
-$('name').value=S.name;
-$('name').addEventListener('input',e=>{S.name=str(e.target.value,12);save();status()});
-// 試合のカードは描き直さない（名前の直後に押したボタンが消えるため）
-$('name').addEventListener('change',drawScore);
-$('score').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){delete S.others[i];save();draw()}});
-function ready(){
-  if(!S.name){note='先に名前を入れてください。';status();$('name').focus();return false}
-  if(!Object.values(S.picks).some(p=>p.w)&&!Object.keys(S.res).length){note='先に予想を入れてください。';status();$('msg').scrollIntoView({block:'center'});return false}
-  note='';return true;
-}
-const sent=()=>{S.sent=stamp();save();status()};
-$('line').addEventListener('click',()=>{if(!ready())return;
-  const n=GAMES.filter(g=>full(S.picks[g.id])).length,text=`${S.name}のB.PREMIER予想（1/1・${n}/3試合）\n${link()}`;
-  sent();location.href='https://line.me/R/share?text='+encodeURIComponent(text)});
-$('copy').addEventListener('click',async()=>{if(!ready())return;const u=link();
-  try{await navigator.clipboard.writeText(u);$('copy').textContent='コピーしました';setTimeout(()=>$('copy').textContent='リンクをコピー',2000)}
-  catch{$('url').hidden=false;$('url').value=u;$('url').select()}
-  sent()});
-addEventListener('hashchange',()=>{receive();save();draw();scrollTo(0,0)});
-receive();save();draw();
-const tick=()=>{if(GAMES.map(started).join()!==drawn)draw()};
-setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
+  if(id==='pin'||id[0]==='r')return;
+  put(id,f==='s'?{s:readPick(id+'-s')}:{[f]:half(el.value)})});
+$('view').addEventListener('change',e=>{if(e.target.classList.contains('num'))e.target.value=half(e.target.value)});
+$('out').addEventListener('click',()=>{me=null;tab='';note='';keep('bp-me',null);draw()});
+const tick=()=>{if(me&&drawn!==lockState()){draw();refresh(true)}};
+{if(me)enter(me);$('view').innerHTML='<section><p>読み込んでいます。</p></section>';refresh();
+  setInterval(tick,1000);setInterval(()=>document.hidden||refresh(true),20000);document.addEventListener('visibilitychange',()=>document.hidden||refresh(true))}
 }
 </script>
 </body>
