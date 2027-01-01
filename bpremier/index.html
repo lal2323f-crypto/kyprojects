@@ -56,6 +56,10 @@ button:active:not(:disabled){transform:translateY(1px)}
 .num{text-align:center;font:700 22px/1.2 var(--num)}
 .step button{padding:0;font-size:22px;background:var(--soft);border-color:var(--line)}
 .state{margin:12px 0 0;font-size:14px;color:var(--sub)}
+.state.ng{color:var(--ng);font-weight:700}
+.count{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-top:14px;padding:12px 14px;border-radius:12px;background:#dcf1e6;color:var(--ok);font-size:15px;font-weight:700}
+.count b{font:700 24px/1.2 var(--num)}
+.count.ng{background:#fff;color:var(--ng);border:2.5px solid var(--ng)}
 .state.done{color:var(--ok);font-weight:700}
 .state.done::before{content:"";display:inline-block;width:11px;height:6px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg);margin:0 8px 4px 2px}
 /* 採点 */
@@ -316,7 +320,9 @@ function form(g){
   <p class="state" id="${k}-st"></p><button data-save="${k}" style="margin-top:8px">この試合を保存</button></section>`;
 }
 const rule=()=>{const l=LIMIT[day];return l?`<p class="rule"><b>${l.f?'GAME2':'GAME1'}</b>：最大得点者は${l.f?`日本人${l.j}人・外国籍など${l.f}人までです。`:'日本人選手だけ選べます。'}${l.f?'<br><b id="cnt"></b>':''}</p>`:''};
-const mine=()=>rule()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
+// 保存を押した日時（保存先の時計・日本時間）
+const savedAt=id=>{const t=recs[id]?.ts;if(!t)return '';const d=new Date(t+9*36e5);return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${d.toISOString().slice(11,16)}`};
+const mine=()=>'<div class="count" id="count" role="status"></div>'+rule()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}${saved[g.id]?`<p class="state done">保存済み（${savedAt(g.id)}）</p>`:''}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
 function check(){
   return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${total(w,shown())}点</td>`).join('')}</tr></tbody></table><button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
@@ -392,11 +398,13 @@ let drawn='';
 const lockState=()=>GAMES.map(started).join()+Object.keys(DAYS).map(needHand).join();
 function message(){$('msg').textContent=note}
 function status(){
+  if($('count')){const l=shown(),n=l.filter(g=>saved[g.id]).length,rest=l.length-n,shut=l.filter(g=>!saved[g.id]&&started(g)).length;
+    $('count').className='count'+(rest?' ng':'');$('count').innerHTML=`<b>保存済み ${n}/${l.length}</b><span>${!rest?'全試合を保存できています。':rest>shut?`あと${rest-shut}試合、保存していません。`:''}${shut?`${shut}試合は保存しないまま締め切りました。`:''}</span>`}
   if(!$('save'))return;
   if($('cnt')){const c=count(day,inDraft),l=LIMIT[day];$('cnt').textContent=`いま 日本人${c.j}/${l.j}人・外国籍など${c.f}/${l.f}人`}
   for(const g of shown()){const s=$(g.id+'-s');if(s&&LIMIT[day]){const ok={j:room(g,'j'),f:room(g,'f')};for(const o of s.querySelectorAll('[data-k]'))o.disabled=!ok[o.dataset.k]&&!o.selected}}
   for(const g of GAMES){const e=$(g.id+'-st');if(!e)continue;const p=cleanPick(draft[g.id]),left=[[p.w,'勝者'],[p.m,'得点差'],[p.s,'最大得点者'],[p.p,'その点数']].filter(x=>!x[0]).map(x=>x[1]);
-    e.textContent=left.length?'あと '+left.join('・')+(full(saved[g.id])?'（前に保存した予想は残っています）':''):same(p,saved[g.id])?'保存済み':'入力できました（まだ保存していません）';const ng=p.s&&!room(g,kind(p));if(ng)e.textContent=`最大得点者を選び直してください。${over(g.day,inDraft)}${LIMIT[g.day].f?'です。':'。'}`;e.className='state'+(ng||left.length||!same(p,saved[g.id])?'':' done')}
+    e.textContent=left.length?(full(saved[g.id])?'':'未保存：')+'あと '+left.join('・')+(full(saved[g.id])?`（${savedAt(g.id)}に保存した予想は残っています）`:''):same(p,saved[g.id])?`保存済み（${savedAt(g.id)}）`:saved[g.id]?`変更をまだ保存していません（前の保存 ${savedAt(g.id)}）`:'未保存：入力できました。保存を押してください';const ng=p.s&&!room(g,kind(p));if(ng)e.textContent=`最大得点者を選び直してください。${over(g.day,inDraft)}${LIMIT[g.day].f?'です。':'。'}`;e.className='state'+(ng||left.length||!same(p,saved[g.id])?' ng':' done')}
   const n=dirty().length;$('save').disabled=busy;$('save').textContent=busy?'保存しています':'まとめて保存';
   for(const b of document.querySelectorAll('[data-save]')){const id=b.dataset.save,p=cleanPick(draft[id]);const g=GAMES.find(g=>g.id===id);b.disabled=busy||!full(p)||same(p,saved[id])||!room(g,kind(p))}
   const rest=[...new Set(dirty(GAMES).map(g=>g.day))].filter(d=>d!==day).map(label),ok=shown().filter(g=>saved[g.id]).length;
