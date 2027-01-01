@@ -256,7 +256,7 @@ function form(g){
 const mine=()=>shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
 function check(){
-  return shown().map(g=>{
+  return `<section><button id="pdf">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
     const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),pt=ps.map(p=>score(p,r)),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
@@ -264,6 +264,51 @@ function check(){
     <details id="${k}"><summary>${r?'結果を直す':'試合が終わったら結果を入れる'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
     ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
     <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">答え合わせする</button></details></section>`}).join('');
+}
+// 1日分のPDF。端末の文字で絵に描き、JPEGをPDFに包む（A4横・外部の部品は使わない）
+function pdfPages(d){
+  const W=1123,H=794,X=45,RH=28,cw=[155,98,118,129,336,114,83],cx=cw.map((_,i)=>X+cw.slice(0,i).reduce((a,b)=>a+b,0)),R=cx[6]+cw[6];
+  const list=GAMES.filter(g=>g.day===d),[yy,mm,dd]=d.split('-').map(Number),pages=[];let c,y;
+  const text=(t,x,y,w,o={})=>{let z=o.size||14;const set=()=>c.font=`${o.bold?'bold ':''}${z}px "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif`;set();while(z>7&&c.measureText(t).width>w){z-=.5;set()} // 入らない名前は縮めて1行に
+    c.fillStyle=o.color||'#17181c';c.textAlign=o.right?'right':'left';c.textBaseline='middle';c.fillText(t,o.right?x+w:x,y);return c.measureText(t).width};
+  const box=(x,y,w,h,fill)=>{if(fill){c.fillStyle=fill;c.fillRect(x,y,w,h)}c.strokeStyle='#333';c.lineWidth=1;c.strokeRect(x,y,w,h)};
+  const cell=(i,y,t,o={})=>{box(cx[i],y,cw[i],RH,o.fill);let w=cw[i]-12;if(o.mark)w-=text(o.mark,cx[i]+6,y+RH/2,cw[i]-12,{right:true,bold:true,color:o.mark==='×'?'#777':'#d0160a'})+5;text(String(t),cx[i]+6,y+RH/2,w,o)};
+  const page=()=>{const e=document.createElement('canvas');e.width=W*2;e.height=H*2;c=e.getContext('2d');c.scale(2,2);c.fillStyle='#fff';c.fillRect(0,0,W,H);pages.push(e);y=40;
+    if(pages.length===1){text('B.PREMIER 2026-27 試合予想　答え合わせ',X,y+10,800,{size:22,bold:true});text(`${yy}年${mm}月${dd}日（${list.length}試合）`,X,y+36,800);y+=52}
+    ['試合','名前','勝者','得点差','最大得点者','点数','合計'].forEach((t,i)=>cell(i,y,t,{bold:true,fill:'#eee'}));y+=RH};
+  page();
+  for(const g of list){
+    if(y+RH*3>H-35)page();
+    const on=started(g),r=on?res[g.id]:null,top=y;
+    box(cx[0],y,cw[0],RH*3);text(`${g.h} vs ${g.a}`,cx[0]+6,y+20,cw[0]-12,{bold:true});text(`${g.time}　${g.place}`,cx[0]+6,y+42,cw[0]-12);text(r?`${r.h} − ${r.a}`:'',cx[0]+6,y+64,cw[0]-12,{bold:true});
+    IDS.forEach((w,i)=>{const p=on?open[g.id]?.[w]:w===me.who?saved[g.id]:null,q=score(p,r),m=v=>r?(v?'+'+v:'×'):'';
+      cell(1,y,WHO[w],{bold:true,fill:i?'#ffdcb8':'#cfe3ff'});
+      if(p&&p.w){cell(2,y,team(g,p.w),{mark:m(q.w)});cell(3,y,p.m?p.m+'点差':'−',{mark:m(q.m)});cell(4,y,p.s||'−',{mark:m(q.s)});cell(5,y,p.p?p.p+'点':'−',{mark:m(q.p)})}
+      else{cell(2,y,on||w===me.who?'予想なし':'ひみつ',{color:'#777'});for(const k of[3,4,5])cell(k,y,'')}
+      cell(6,y,r?q.sum+'点':'',{bold:true,right:true,color:'#d0160a'});y+=RH});
+    cell(1,y,'結果',{bold:true,fill:'#f4f4f4'});(r?[team(g,r.h>r.a?'h':'a'),Math.abs(r.h-r.a)+'点差',r.s.join('、'),r.p+'点','']:[on?'結果待ち':'試合前','','','','']).forEach((t,i)=>cell(i+2,y,t,{fill:'#f4f4f4'}));y+=RH;
+    c.lineWidth=2.5;c.beginPath();c.moveTo(X,y);c.lineTo(R,y);c.stroke();
+  }
+  if(y+80>H-25)page();y+=16;
+  const n=list.filter(g=>started(g)&&res[g.id]).length;
+  [[X,190,`${mm}月${dd}日の合計`,`${n}試合分`,'#eee'],...IDS.map((w,i)=>[X+190+i*150,150,WHO[w],total(w,list)+'点',i?'#ffdcb8':'#cfe3ff'])].forEach(([x,w,a,b,f],i)=>{box(x,y,w,RH,f);text(a,x+8,y+RH/2,w-16,{bold:true});box(x,y+RH,w,34);text(b,x+8,y+RH+17,w-16,{bold:true,size:i?19:14})});
+  return pages;
+}
+function makePdf(d){
+  const jpg=pdfPages(d).map(e=>({w:e.width,h:e.height,b:atob(e.toDataURL('image/jpeg',.9).split(',')[1])}));
+  const n=jpg.length,obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${n}/Kids[${jpg.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`];
+  jpg.forEach((j,i)=>{const k=3+i*3,draw='q 841.89 0 0 595.28 0 0 cm /I Do Q';
+    obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 841.89 595.28]/Resources<</XObject<</I ${k+2} 0 R>>>>/Contents ${k+1} 0 R>>`,`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`,`<</Type/XObject/Subtype/Image/Width ${j.w}/Height ${j.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.b.length}>>\nstream\n${j.b}\nendstream`)});
+  let out='%PDF-1.4\n';const at=obj.map((o,i)=>{const a=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return a}),x=out.length;
+  out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'});
+}
+let pdfUrl='';
+function openPdf(){
+  const e=$('pdfst');e.hidden=false;
+  try{if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(makePdf(day))}catch{e.textContent='PDFを作れませんでした。もう一度押してください。';return}
+  window.open(pdfUrl,'_blank');
+  e.innerHTML=`開かないときは <a href="${pdfUrl}" download="B.PREMIER予想_${day}.pdf">PDFを保存</a> を押してください。`;
 }
 function record(){ // 成績：トータルと月ごと
   const line=(n,list)=>{const t=IDS.map(w=>total(w,list)),top=Math.max(...t);return `<tr><th>${n}<br><small>${list.filter(g=>res[g.id]).length}試合分</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${x}点</td>`).join('')}</tr>`};
@@ -344,6 +389,7 @@ $('view').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;
   if(b.dataset.who){note='';message();$('view').innerHTML=pinForm(b.dataset.who);$('pin').focus()}
   else if(b.id==='back'){note='';draw()}
+  else if(b.id==='pdf')openPdf();
   else if(b.id==='save')savePicks();
   else if(b.dataset.save)savePicks(b.dataset.save);
   else if(b.dataset.win){put(g,{w:b.dataset.win});for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
