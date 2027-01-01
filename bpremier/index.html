@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>B.PREMIER 予想 1月1日</title>
+<style>
+:root{--ink:#17181c;--sub:#5b5e68;--line:#d9dbe1;--bg:#f3f4f6;--card:#fff;--hot:#d8350f;--ok:#0b6b45}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+header{background:var(--hot);color:#fff;padding:20px 16px 18px}
+main,header>div{max-width:600px;margin:auto}
+main{padding:0 12px 40px}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 10px}
+p{margin:0 0 10px}
+header p{margin:0}
+section{background:var(--card);border-radius:10px;padding:16px;margin-top:12px}
+button,input,select{font:inherit;color:inherit;min-height:46px;border:1.5px solid #8b8f9b;border-radius:8px;background:#fff;padding:8px 12px;width:100%}
+button{cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2463d6;outline-offset:2px}
+.main{background:var(--hot);border-color:var(--hot);color:#fff}
+.line{background:#06763a;border-color:#06763a;color:#fff}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--sub);font-size:14px;margin-bottom:10px}
+.meta b{color:var(--ink);font-size:20px;line-height:1.1}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{min-height:72px;font-size:21px;line-height:1.2;border-bottom:7px solid var(--c)}
+.team small{display:block;font-size:13px;font-weight:400}
+.team[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);border-bottom-color:var(--c)}
+.row{display:grid;grid-template-columns:6.6em 1fr;gap:8px;align-items:center;margin-top:10px}
+.row label,.row>span{font-size:15px;font-weight:700}
+.step{display:grid;grid-template-columns:50px 1fr 50px;gap:6px}
+.step input,.num{text-align:center;font-weight:700;font-size:18px}
+.step button{padding:0;font-size:22px}
+.state{margin:12px 0 0;font-size:14px;color:var(--sub)}
+.state.done{color:var(--ok);font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:12px;table-layout:fixed;font-size:14px}
+th,td{border-top:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th:first-child{width:5.6em;color:var(--sub);font-weight:400}
+.hit{color:var(--ok);font-weight:700}
+details{margin-top:12px;border-top:1px solid var(--line)}
+summary{min-height:46px;padding:10px 0;font-weight:700;cursor:pointer}
+.share{display:grid;gap:8px}
+.rank{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:8px 0}
+.rank b{font-size:26px}
+.msg{background:#fff3c9;border-radius:8px;padding:10px 12px;margin-top:12px}
+.msg:empty,[hidden]{display:none!important}
+.note{font-size:14px;color:var(--sub)}
+.plain{width:auto;min-height:44px;border:0;background:none;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
+ul{margin:0;padding-left:1.2em}
+</style>
+</head>
+<body>
+<header><div><h1>B.PREMIER 予想</h1><p>2027年1月1日の3試合（お試し版）</p></div></header>
+<main>
+<div class="msg" id="msg" role="status"></div>
+<section>
+  <label for="name"><b>あなたの名前</b></label>
+  <input id="name" maxlength="12" placeholder="相手に見える名前" autocomplete="nickname">
+</section>
+<div id="games"></div>
+<section>
+  <h2>相手に送る</h2>
+  <p>送ったリンクを相手が開くと、あなたの予想が届きます。中身は試合開始まで画面に出ません。</p>
+  <div class="share">
+    <button class="line" id="line">LINEで送る</button>
+    <button id="copy">リンクをコピー</button>
+    <input id="url" readonly aria-label="送るリンク" hidden>
+  </div>
+  <p class="state" id="sent"></p>
+</section>
+<section>
+  <h2>得点</h2>
+  <div id="score"></div>
+  <details><summary>採点のルール（仮）</summary>
+    <ul><li>勝者が当たり：3点</li><li>得点差がぴったり：3点、誤差3点以内：1点（勝者も当たったときだけ）</li><li>最大得点者が当たり：2点（同点ならだれでも正解）</li><li>最大得点者の点数がぴったり：2点</li></ul>
+  </details>
+</section>
+<p class="note" style="margin-top:16px">個人で作った非公式のページです。予想はこのスマホのブラウザにだけ保存されます。選手名簿はウィキペディア日本語版（2027年1月1日時点）をもとにしています。欠場などは反映していません。</p>
+</main>
+<script>
+{
+// 日程と名簿。次の節はここを差し替える
+const TEAMS={
+ '神戸':['#1d8a4b','00 ファーダウス・アイマク,1 中野司,3 小川麻斗,4 寺園脩斗,8 八村阿蓮,12 木村圭吾,13 道原紀晃,17 山口颯斗,22 ルーカス・サレー,23 ヨーリ・チャイルズ,24 中島三千哉,30 金田龍弥,- ケーシー・プレイサー'],
+ '信州':['#e0b000','0 キーボン・ハリス,3 エリエット・ドンリー,5 土家大輝,6 古川孝敏,11 小栗瑛哉,13 マーカス・リー,14 星野京介,15 河田チリジ,22 トビンマーカス海舟,24 マイク・ダウム,27 東海林奨,44 加藤ダニエル'],
+ '川崎':['#d4141c','1 荒谷裕秀,2 伊久江ロイ英輝,3 松山駿,4 ジェイデン・リディ,5 マット・ボンズ,7 篠山竜青,10 野本建吾,11 米須玲音,13 津山尚大,33 長谷川技,45 山内ジャヘル琉人,53 アレックス・カーク,55 モハメド-アリ・アブドゥル-ラフマン'],
+ '秋田':['#e0348b','0 トロイ・マーフィージュニア,2 栗原翼,5 田口成浩,6 赤穂雷太,7 堀田尚秀,10 ヤニー・ウェッツェル,11 ジャオ・バイチン,12 元田大陽,13 マーク・スミス,17 中山拓哉,18 岩屋頼,27 アンジェロ・チョル,33 小松亮太'],
+ 'A東京':['#b3122a','1 ディー・ジェイ・ホグ,2 大倉颯太,3 テーブス海,5 中村浩陸,9 安藤周人,10 ザック・バランスキー,11 キヨンテ・ジョンソン,17 飯田遼,21 平岩玄,22 ライアン・ロシター,47 ラクラン・オルブリッチ,75 小酒部泰暉'],
+ '群馬':['#e8a200','0 藤井祐眞,1 コー・フリッピン,4 トレイ・ジョーンズ,6 中村拓人,8 ケリー・ブラックシアー・ジュニア,9 辻直人,14 スタンリー・ジョンソン,15 エージェー・エドゥ,16 淺野ケニー,28 鶴巻啓太,29 細川一輝,55 谷口大智']};
+const GAMES=[
+ {id:'0101a',at:'2027-01-01T14:05:00+09:00',time:'14:05',h:'神戸',a:'信州',place:'Gアリ'},
+ {id:'0101b',at:'2027-01-01T15:05:00+09:00',time:'15:05',h:'川崎',a:'秋田',place:'とどろき'},
+ {id:'0101c',at:'2027-01-01T17:05:00+09:00',time:'17:05',h:'A東京',a:'群馬',place:'トヨタA'}];
+
+const KEY='bpremier-0101',$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const int=(v,lo,hi)=>{const n=parseInt(v,10);return n>=lo&&n<=hi?n:null};
+const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const started=g=>Date.now()>=Date.parse(g.at);
+const norm=s=>s.replace(/[\s・･]/g,'');
+
+// 保存データもリンクの中身も、ここで形をそろえてから使う
+const cleanPick=p=>{p=p&&typeof p==='object'?p:{};return{w:p.w==='h'||p.w==='a'?p.w:null,m:int(p.m,1,99),s:str(p.s,40),p:int(p.p,1,99)}};
+const cleanRes=r=>{if(!r||typeof r!=='object')return null;const h=int(r.h,0,250),a=int(r.a,0,250),p=int(r.p,1,99);
+  const s=(Array.isArray(r.s)?r.s:[]).map(x=>str(x,40)).filter(Boolean).slice(0,3);
+  return h===null||a===null||h===a||p===null||!s.length?null:{h,a,p,s,t:Number(r.t)||0}};
+const each=(o,f)=>{const out={};o=o&&typeof o==='object'?o:{};for(const g of GAMES){const v=f(o[g.id]);if(v)out[g.id]=v}return out};
+const cleanOther=o=>({name:str(o.name,12)||'相手',t:Number(o.t)||0,picks:each(o.picks,cleanPick)});
+
+let raw={},canSave=true,note='';
+try{raw=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}
+const S={id:str(raw.id,20)||Math.random().toString(36).slice(2,12),name:str(raw.name,12),picks:each(raw.picks,cleanPick),res:each(raw.res,cleanRes),others:{},sent:str(raw.sent,2000)};
+for(const[k,v]of Object.entries(raw.others||{}))S.others[k]=cleanOther(v);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{canSave=false}};
+
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+const stamp=()=>JSON.stringify([S.name,S.picks,S.res]);
+// openExternalBrowser=1: LINEの中のブラウザは保存先が別なので、いつものブラウザで開かせる
+const link=()=>location.origin+location.pathname+'?openExternalBrowser=1#y'+enc({v:1,id:S.id,name:S.name,t:Date.now(),picks:S.picks,res:S.res});
+
+function receive(){
+  const m=location.hash.match(/^#y([\w-]+)$/);if(!m)return;
+  history.replaceState(null,'',location.pathname);
+  let d;try{d=dec(m[1]);if(d.v!==1||!str(d.id,20))throw 0}catch{note='リンクを読めませんでした。もう一度送ってもらってください。';return}
+  const id=str(d.id,20);
+  if(id===S.id){note='これは自分のリンクです。相手に送ってください。';return}
+  const o=cleanOther(d),old=S.others[id];
+  const res=each(d.res,cleanRes);
+  for(const k in res)if(!S.res[k]||res[k].t>S.res[k].t)S.res[k]=res[k];
+  if(old&&old.t>o.t){note=o.name+'さんの予想は、もっと新しいものが届いています。';return}
+  S.others[id]=o;note=o.name+'さんの予想が届きました。';
+}
+
+const full=p=>p&&p.w&&p.m&&p.s&&p.p;
+function points(p,r){
+  const out={w:0,m:0,s:0,p:0};if(!p||!r)return out;
+  const d=r.h-r.a,w=d>0?'h':'a',gap=Math.abs(d);
+  if(p.w===w){out.w=3;if(p.m)out.m=p.m===gap?3:Math.abs(p.m-gap)<=3?1:0}
+  if(p.s&&r.s.some(x=>norm(x)===norm(p.s)))out.s=2;
+  if(p.p===r.p)out.p=2;
+  return out;
+}
+const roster=t=>TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
+function picker(g,id,val,first){
+  const all=[g.h,g.a].flatMap(roster).map(x=>x.name),other=val&&!all.includes(val);
+  const opts=[g.h,g.a].map(t=>`<optgroup label="${t}">${roster(t).map(x=>`<option value="${x.name}"${x.name===val?' selected':''}>${x.n==='-'?'':x.n+' '}${x.name}</option>`).join('')}</optgroup>`).join('');
+  return `<div><select id="${id}"><option value="">${first}</option>${opts}<option value="*"${other?' selected':''}>ほかの選手（名前を入力）</option></select><input id="${id}-x" maxlength="40" aria-label="選手の名前" placeholder="選手の名前" value="${other?esc(val):''}" style="margin-top:6px"${other?'':' hidden'}></div>`;
+}
+const readPick=id=>$(id).value==='*'?$(id+'-x').value.trim():$(id).value;
+const row=(id,label,body)=>`<div class="row"><label for="${id}">${label}</label>${body}</div>`;
+const num=(id,v,hint)=>`<input class="num" id="${id}" type="text" inputmode="numeric" maxlength="3" value="${v??''}" placeholder="${hint}">`;
+
+function form(g){
+  const p=S.picks[g.id]||cleanPick(),k=g.id;
+  const team=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${TEAMS[t][0]}">${t}<small>${l}</small></button>`;
+  return `<p class="note">勝つと思うほうを押してください</p><div class="teams">${team('h',g.h,'ホーム')}${team('a',g.a,'アウェイ')}</div>
+  ${row(k+'-m','得点差',`<div class="step"><button data-step="-1" data-g="${k}" aria-label="得点差を1減らす">−</button>${num(k+'-m',p.m,'点差')}<button data-step="1" data-g="${k}" aria-label="得点差を1増やす">＋</button></div>`)}
+  ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ'))}
+  ${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
+  <p class="state" id="${k}-st"></p>`;
+}
+function compare(g){
+  const r=S.res[g.id],ppl=[{name:S.name||'あなた',p:S.picks[g.id]},...Object.values(S.others).map(o=>({name:o.name,p:o.picks[g.id]}))];
+  const pt=ppl.map(x=>points(x.p,r));
+  const win=w=>w?(w==='h'?g.h:g.a):'−';
+  const rows=[['勝者','w',p=>win(p.w),r&&win(r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
+  return `${r?`<p style="font-size:22px;font-weight:700;margin:0">${g.h} ${r.h} − ${r.a} ${g.a}</p>`:''}
+  <table><thead><tr><th></th>${ppl.map(x=>`<th>${esc(x.name)}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>
+  ${rows.map(([l,k,f,res])=>`<tr><th>${l}</th>${ppl.map((x,i)=>`<td class="${pt[i][k]?'hit':''}">${esc(f(x.p||cleanPick()))}${pt[i][k]?`<br>+${pt[i][k]}点`:''}</td>`).join('')}${r?`<td>${esc(res)}</td>`:''}</tr>`).join('')}</tbody></table>`;
+}
+function resultForm(g){
+  const r=S.res[g.id]||{s:[]},k='r'+g.id;
+  return `<details id="${k}"><summary>${S.res[g.id]?'結果を直す':'試合が終わったら結果を入れる'}</summary>
+  ${row(k+'-h',g.h+'の得点',num(k+'-h',r.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r.a,'合計点'))}
+  ${row(k+'-s','最大得点者',picker(g,k+'-s',r.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r.s[1]||'','いない'))}
+  ${row(k+'-p','その点数',num(k+'-p',r.p,'何点取ったか'))}
+  <p class="state" id="${k}-e" role="alert"></p><button class="main" data-res="${g.id}" style="margin-top:8px">結果を保存</button></details>`;
+}
+function status(){
+  for(const g of GAMES){const e=$(g.id+'-st');if(!e)continue;
+    const p=S.picks[g.id]||cleanPick(),left=[[p.w,'勝者'],[p.m,'得点差'],[p.s,'最大得点者'],[p.p,'その点数']].filter(x=>!x[0]).map(x=>x[1]);
+    const got=Object.values(S.others).map(o=>o.name+'さん：'+(full(o.picks[g.id])?'入力済み':o.picks[g.id]?.w?'途中まで入力':'未入力'));
+    e.textContent=(left.length?'あと '+left.join('・'):'入力できました（自動で保存）')+(got.length?'　／　'+got.join('、'):'');
+    e.className='state'+(left.length?'':' done')}
+  $('sent').textContent=S.sent?(S.sent===stamp()?'いまの内容は送る操作をしてあります。':'前に送ってから変わっています。もう一度送ってください。'):'';
+  $('msg').textContent=[note,canSave?'':'このブラウザでは保存できません。プライベートモードを切って開いてください。'].filter(Boolean).join(' ');
+}
+let drawn='';
+function draw(){
+  drawn=GAMES.map(started).join();
+  $('games').innerHTML=GAMES.map(g=>`<section aria-label="${g.h} 対 ${g.a}"><div class="meta"><span><b>${g.time}</b> 開始</span><span>${started(g)?'締め切りました':'開始時刻に締切'}・${g.place}</span></div>${started(g)?`<h2>${g.h} vs ${g.a}</h2>`+compare(g)+resultForm(g):form(g)}</section>`).join('');
+  drawScore();
+  status();
+}
+function drawScore(){
+  const people=[['',S.name||'あなた',S.picks],...Object.entries(S.others).map(([i,o])=>[i,o.name,o.picks])];
+  $('score').innerHTML=people.map(([i,n,ps])=>`<div class="rank"><span>${esc(n)}${i?` <button class="plain" data-del="${esc(i)}">消す</button>`:''}</span><span><b>${GAMES.reduce((t,g)=>t+(started(g)?Object.values(points(ps[g.id],S.res[g.id])).reduce((a,b)=>a+b,0):0),0)}</b> 点</span></div>`).join('')+(people.length<2?'<p class="note">相手のリンクを開くと、ここに並びます。</p>':'');
+}
+const game=id=>GAMES.find(g=>g.id===id);
+function setPick(id,ch){ // 開始後は書き換えない
+  if(started(game(id))){draw();return false}
+  S.picks[id]=cleanPick({...S.picks[id],...ch});save();status();return true;
+}
+$('games').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;
+  if(b.dataset.win){if(setPick(g,{w:b.dataset.win}))for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
+  else if(b.dataset.step){const i=$(g+'-m'),v=Math.min(99,Math.max(1,(int(i.value,1,99)||0)+Number(b.dataset.step)));if(setPick(g,{m:v}))i.value=v}
+  else if(b.dataset.res){
+    const id=b.dataset.res,k='r'+id,v=x=>half($(k+x).value),h=int(v('-h'),0,250),a=int(v('-a'),0,250);
+    const r=cleanRes({h,a,p:v('-p'),s:[readPick(k+'-s'),readPick(k+'-s2')],t:Date.now()});
+    if(!r||!readPick(k+'-s')){$(k+'-e').textContent=h!==null&&h===a?'両チームの得点が同じです。':'両チームの得点・最大得点者・その点数を入れてください。';return}
+    S.res[id]=r;save();draw()}
+});
+const half=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
+$('games').addEventListener('input',e=>{
+  const el=e.target,[id,f,x]=el.id.split('-');
+  if(el.tagName==='SELECT'){const o=$(el.id+'-x');o.hidden=el.value!=='*';if(!o.hidden)o.focus()}
+  if(id[0]==='r')return;
+  if(f==='s')setPick(id,{s:readPick(id+'-s')});else setPick(id,{[f]:half(el.value)});
+});
+$('games').addEventListener('change',e=>{if(e.target.classList.contains('num'))e.target.value=half(e.target.value)});
+$('name').value=S.name;
+$('name').addEventListener('input',e=>{S.name=str(e.target.value,12);save();status()});
+// 試合のカードは描き直さない（名前の直後に押したボタンが消えるため）
+$('name').addEventListener('change',drawScore);
+$('score').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){delete S.others[i];save();draw()}});
+function ready(){
+  if(!S.name){note='先に名前を入れてください。';status();$('name').focus();return false}
+  if(!Object.values(S.picks).some(p=>p.w)&&!Object.keys(S.res).length){note='先に予想を入れてください。';status();$('msg').scrollIntoView({block:'center'});return false}
+  note='';return true;
+}
+const sent=()=>{S.sent=stamp();save();status()};
+$('line').addEventListener('click',()=>{if(!ready())return;
+  const n=GAMES.filter(g=>full(S.picks[g.id])).length,text=`${S.name}のB.PREMIER予想（1/1・${n}/3試合）\n${link()}`;
+  sent();location.href='https://line.me/R/share?text='+encodeURIComponent(text)});
+$('copy').addEventListener('click',async()=>{if(!ready())return;const u=link();
+  try{await navigator.clipboard.writeText(u);$('copy').textContent='コピーしました';setTimeout(()=>$('copy').textContent='リンクをコピー',2000)}
+  catch{$('url').hidden=false;$('url').value=u;$('url').select()}
+  sent()});
+addEventListener('hashchange',()=>{receive();save();draw();scrollTo(0,0)});
+receive();save();draw();
+const tick=()=>{if(GAMES.map(started).join()!==drawn)draw()};
+setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
+}
+</script>
+</body>
+</html>
