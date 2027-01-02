@@ -331,7 +331,7 @@ async function sync(){ // 相手の予想は、開始時刻を過ぎるまで画
   await clock();
   const d=await api('')||{},pick=(g,w)=>{const x=d[`p_${g.id}_${w}`];return x&&x.ts<Date.parse(g.at)?parse(x.v,cleanPick):null}; // 締切後の保存は無効
   named=Object.fromEntries(IDS.map(w=>[w,d['key_'+w]?.k]).filter(x=>typeof x[1]==='string'));
-  forms={};for(const k of Object.keys(d))if(/^f_\d{4}-\d\d-\d\d$/.test(k)){const f=parse(d[k]?.v,f=>f&&/^\d{4}-\d\d-\d\d$/.test(f.asof)&&f.t&&typeof f.t==='object'?f:null);if(f)forms[k.slice(2)]=f}
+  forms={};for(const k of Object.keys(d))if(/^f_\d{4}-\d\d-\d\d$/.test(k)){const f=parse(d[k]?.v,f=>f&&/^\d{4}-\d\d-\d\d$/.test(f.asof)&&f.t&&typeof f.t==='object'?f:null);if(f){f.ts=Number(d[k].ts)||0;forms[k.slice(2)]=f}}
   got={};res={};for(const g of GAMES){const v=parse(d['r_'+g.id]?.v,cleanRes);if(v)got[g.id]=v}release();
   for(const g of GAMES){
     done[g.id]=Object.fromEntries(IDS.map(w=>[w,!!pick(g,w)]));
@@ -376,7 +376,8 @@ const exact=d=>{const f=formOf(d);return f&&f.asof<d&&leagueDays(d).every(x=>x<=
 const leagueDays=d=>Object.keys(DAYS).filter(x=>x<d&&!of(x).every(g=>g.cup)); // DAYS には、その間のリーグ戦を全部入れておくこと（抜けると計算が合わない）
 // d の試合前の連勝・順位など。公式の順位表（f_）のあとに終わった日は、アプリの結果から計算して足す。公式の分が入ればそちらを使う
 function formOf(d){
-  const k=Object.keys(forms).filter(k=>k<=d).sort().pop();if(!k)return;let f=forms[k];
+  const k=Object.keys(forms).filter(k=>k<=d&&!(DAYS[forms[k].asof]&&now()<autoAt(forms[k].asof))).sort().pop();if(!k)return; // 採点を出す前に、公式の順位で結果が分からないようにする
+  let f=forms[k];
   for(const x of leagueDays(d))if(x>f.asof){if(!dayDone(x))break;const n=nextForm(f,x);if(!n)break;f=n}
   return f;
 }
@@ -465,7 +466,7 @@ const savedAt=id=>savedTime(recs[id]?.ts),savedTime=t=>{if(!t)return '';const d=
 const settled=g=>full(saved[g.id])&&same(draft[g.id],saved[g.id])&&room(g,kind(saved[g.id]));
 const brief=g=>{const p=saved[g.id];return p?`<span class="line"><b>${g.time}</b>${logo(g.h)}<span>${g.h} vs ${g.a}</span>${logo(g.a)}<i>直す</i></span><span class="what">${team(g,p.w)}の勝ち・${p.m}点差・${esc(p.s)} ${p.p}点</span><span class="state done">保存済み（${savedAt(g.id)}）</span><span class="shut">閉じる</span>`:''};
 const late=()=>shown().some(useBonus)&&!exact(day)?'<p class="note" style="margin:10px 4px 0">この日の連勝・連敗ボーナスは、前の試合日の結果が出てから決まります。</p>':'';
-const asof=()=>{const f=shown().every(g=>g.cup)?null:formOf(day);return late()+(f?`<p class="note" style="margin:10px 4px 0">${Object.values(f.t).some(v=>v?.[6])?'順位・勝敗・':''}連勝・連敗は${label(f.asof)}の全試合が終わった時点です。${f.calc?'アプリの結果から計算しています（公式の順位表で確認する前）。':''}</p>`:'')};
+const asof=()=>{const f=shown().every(g=>g.cup)?null:formOf(day);return late()+(f?`<p class="note" style="margin:10px 4px 0">${Object.values(f.t).some(v=>v?.[6])?'順位・勝敗・':''}連勝・連敗は${label(f.asof)}の全試合が終わった時点です。<br>${f.calc?'<b>アプリの結果から計算しています</b>（公式の順位表はまだ更新前）。':`<b>公式の順位表の最新版</b>：${savedTime(f.up||f.ts)}に更新`}<br>公式サイトを最後に確認した時刻：${savedTime(Math.max(...Object.values(forms).map(x=>x.ts)))}</p>`:'')};
 const mine=()=>'<div class="count" id="count" role="status"></div>'+rule()+asof()+cupForm()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}${saved[g.id]?`<p class="state done">保存済み（${savedAt(g.id)}）</p>`:''}</section>`:form(g)).join('')+(shown().every(g=>started(g)||!known(g))?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>cupOne(w)+shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${!known(g)?'対戦相手が決まるのを待っています。':(done[g.id]?.[w]?'保存済みです。':'まだ保存していません。')+g.time+'に見られます。'}</p>`}</section>`).join('');
 function detail(){ // 1日の点数の内わけ
