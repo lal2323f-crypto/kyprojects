@@ -467,7 +467,10 @@ function pinForm(w){const neu=!named[w];
   <button class="plain" id="back" style="margin-top:8px">名前の選択に戻る</button></section>`}
 
 let drawn='';
-const lockState=()=>GAMES.map(started).join()+Object.keys(DAYS).map(needHand).join();
+// 予想のページでは、次の試合日の最初の試合の1時間前になったら前の日を隠す（記録は消さない。答え合わせには残る）
+const gone=d=>{const n=Object.keys(DAYS).find(x=>x>d);return !!n&&now()>=Math.min(...of(n).map(g=>Date.parse(g.at)))-36e5};
+const tabDays=()=>Object.keys(DAYS).filter(d=>!IDS.includes(tab)||!gone(d));
+const lockState=()=>GAMES.map(started).join()+Object.keys(DAYS).map(gone).join()+Object.keys(DAYS).map(needHand).join();
 function message(){$('msg').textContent=note}
 const left2=(t,m=Math.max(1,Math.ceil(t/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60))=>d?`${d}日${h?h+'時間':''}`:h?`${h}時間${m%60?m%60+'分':''}`:m+'分';
 function marks(){ // 次の締切と、日付タブの「あと何試合」
@@ -500,9 +503,9 @@ function draw(){
   drawn=lockState();message();marks();$('top').hidden=!me;$('out').hidden=!me;
   if(!me){$('view').innerHTML=gate();return}
   if(!tab)tab=me.who;
-  if(!DAYS[day])day=Object.keys(DAYS).find(d=>d>=today())||Object.keys(DAYS).pop();
+  const list=tabDays();if(tab!=='record'&&!list.includes(day))day=list.find(d=>d>=today())||list[list.length-1];if(!DAYS[day])day=list[list.length-1];
   $('tabs').innerHTML=[...IDS.map(w=>[w,WHO[w],w===me.who?'あなた':'見るだけ']),['check','答え合わせ','結果'],['record','成績','点数']].map(([i,n,s])=>`<button role="tab" data-tab="${i}" aria-selected="${tab===i}">${n}<small>${s}</small></button>`).join('');
-  $('days').innerHTML=Object.keys(DAYS).map(d=>`<button role="tab" data-day="${d}" aria-selected="${day===d}">${label(d)}<small>${DAYS[d].length}試合</small><em hidden></em></button>`).join('');
+  $('days').innerHTML=list.map(d=>`<button role="tab" data-day="${d}" aria-selected="${day===d}">${label(d)}<small>${DAYS[d].length}試合</small><em hidden></em></button>`).join('');
   $('days').hidden=tab==='record';
   const sel=$('days').querySelector('[aria-selected=true]');$('days').scrollLeft=sel.offsetLeft-($('days').clientWidth-sel.offsetWidth)/2;
   $('view').innerHTML=tab===me.who?mine():tab==='check'?check():tab==='record'?record():theirs(tab);status();
