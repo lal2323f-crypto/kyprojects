@@ -47,6 +47,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .form em{display:table;margin:0 auto 3px;padding:1px 10px;border-radius:99px;font-style:normal;font-size:14px;font-weight:700}.form .up{background:#dcf1e6;color:var(--ok)}.form .dn{background:#e4e7ef;color:#3c4564}
 .bonus{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:#fff1d6;color:#5b3a00;font-size:15px;line-height:1.5;text-align:center}.bonus span{display:block;font-size:13px}
 .fav{background:#fbe2df;color:#5f1712}.fav b span{display:inline;font-size:inherit}.fav .c0{color:#1a4fae}.fav .c1{color:#8f3f00}
+.nologo{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font:700 26px/1 sans-serif;font-style:normal}.line .nologo{font-size:13px}.cup{border-top:5px solid #d9a400}
 /* 対戦カード（見るだけ） */
 .card{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;font-size:18px;line-height:1.25;margin:0 0 14px}
 .card .mid{font:700 17px/1 var(--num);color:var(--sub);padding:0 4px}
@@ -138,7 +139,7 @@ input[type=checkbox]{min-height:0;padding:0;accent-color:var(--hot)}
 <script>
 {
 // 共有の保存先。期末テストなどと同じFirebaseの results/ の下を使う（ほかのアプリの記録には触らない）
-// key_人={k} 番号のハッシュ ／ p_試合_人={v,ts} 予想 ／ r_試合={v,ts} 結果 ／ f_試合日={v,ts} その日の試合前の連勝・連敗（form.py）。ts は保存先の時計
+// key_人={k} 番号のハッシュ ／ p_試合_人={v,ts} 予想 ／ r_試合={v,ts} 結果 ／ c_2027_人={v,ts} 天皇杯の優勝・準優勝の予想 ／ f_試合日={v,ts} その日の試合前の連勝・連敗（form.py）。ts は保存先の時計
 const DB='https://quiz-as-20efb-default-rtdb.asia-southeast1.firebasedatabase.app/results/bpremier';
 const WHO={yoshihiro:'よしひろ',kyohei:'きょうへい'},IDS=Object.keys(WHO);
 const TEAMS={
@@ -170,6 +171,12 @@ const TEAMS={
  '京都':['#1f9bbd','1 水野幹太,3 澁田怜音,7 西部秀馬,10 チャールズ・ジャクソン,13 前田悟,14 岸本隆一,15 川嶋勇人,16 渡辺竜之佑,20 マイケル・フィリップス,23 デメトレ・リバース,32 アンジェロ・カロイアロ,39 ホール百音アレックス'],
 };
 // 日程。[id, 開始, ホーム, アウェイ, 会場]。時刻が変わったら時刻だけ直す（idは予想の保存先の名前なので、変えない・使い回さない）
+// 天皇杯だけに出るチーム（名簿は公式サイトに出ている3クラブだけ。ほかは名前を入力）。名前は行頭に空白2つ（form.py・results.py が B.PREMIER と見分ける）
+Object.assign(TEAMS,{
+  '福島':['#e0457b','2 菅野 陸,3 大久保 友貴,7 渡邊 翔太,9 新川 敬大,10 アキ・チェンバース,11 森田 雄次,14 小川 翔矢,15 パトリック・ガードナー,20 ワイリー 光希スカイ,24 ジャック・ナンジ,37 松本 星希,42 益子 拓己,44 米山 ジャバ 偉生,55 ケニー・マニゴールト,77 アルタンゲレル・アズバヤル'],
+  '横浜EX':['#3a4a9f','1 トレイ・ボイド,2 古賀 森人,3 アロン・レーガン,6 シェイク・ケイタ,11 ザック・モーア,13 大橋 大空,18 クーリバリ セリンムルタラ,21 エライジャ・ウィリアムス,28 長谷川 比源,33 杉山 裕介,34 ベンジャミン・ローソン,35 オドゲレル トルガ'],
+  '立川':['#c98a1b','0 奥田 雄伍,3 町井 丈太,4 小玉 大智,6 野口 侑真,7 今西 優斗,9 ダニールス・スミルノフス,11 ハリー・フローリング,13 蒔苗 勇人,21 ジョーダン・ブラウン,24 大﨑 翔太,31 タッカー・ヘイモンド,32 エドワード・モリス,50 長尾 光輝,93 上良 潤起'],
+  'リンタツ':['#47708f',''],'徳島クラブ':['#2f7f86',''],'東山高':['#7a4a8c',''],'白鷗大':['#2d6a9f',''],'石川BS':['#39588a',''],'山形クベーラ':['#8a5a2f',''],'日本体育大':['#3f6b46',''],'Camellia':['#a8405a',''],'日本経済大':['#5b5f9c',''],'JR秋田':['#2f7d4f',''],'周南公立大':['#6b6b38','']});
 const DAYS={
  '2027-01-01':[
   ['202701011405a','14:05','神戸','信州','Gアリ'],
@@ -200,6 +207,34 @@ const DAYS={
   ['2027010311','15:05','三遠','滋賀','豊橋'],
   ['2027010312','15:05','島根','茨城','BNアリ'],
   ['2027010313','17:05','長崎','広島','ハピアリ'],],
+ '2027-01-05':[
+  ['2027010501','11:00','リンタツ','徳島クラブ','代々木二',1],
+  ['2027010502','11:00','信州','東山高','代々木一',2],
+  ['2027010503','14:00','白鷗大','横浜EX','代々木二',3],
+  ['2027010504','14:00','福島','石川BS','代々木一',4],
+  ['2027010505','17:00','山形クベーラ','日本体育大','代々木二',5],
+  ['2027010506','17:00','神戸','Camellia','代々木一',6],
+  ['2027010507','20:00','日本経済大','JR秋田','代々木二',7],
+  ['2027010508','20:00','立川','周南公立大','代々木一',8]],
+ '2027-01-06':[
+  ['2027010601','11:00','長崎','#1','代々木一',9],
+  ['2027010602','11:00','#2','群馬','代々木二',10],
+  ['2027010603','14:00','宇都宮','#3','代々木二',11],
+  ['2027010604','14:00','#4','千葉J','代々木一',12],
+  ['2027010605','17:00','琉球','#5','代々木一',13],
+  ['2027010606','17:00','#6','三河','代々木二',14],
+  ['2027010607','20:00','A東京','#7','代々木二',15],
+  ['2027010608','20:00','#8','名古屋D','代々木一',16]],
+ '2027-01-08':[
+  ['2027010801','11:00','#9','#10','代々木一',17],
+  ['2027010802','14:00','#11','#12','代々木一',18],
+  ['2027010803','17:00','#13','#14','代々木一',19],
+  ['2027010804','20:00','#15','#16','代々木一',20]],
+ '2027-01-09':[
+  ['2027010901','14:00','#17','#18','代々木一',21],
+  ['2027010902','19:00','#19','#20','代々木一',22]],
+ '2027-01-11':[
+  ['2027011101','15:00','#21','#22','代々木一',23]],
  '2027-01-22':[
   ['2027012201','19:05','茨城','琉球','ADみと'],
   ['2027012202','19:05','群馬','広島','オプアリ'],
@@ -227,8 +262,11 @@ const DAYS={
   ['2027012505','19:05','三遠','横浜BC','豊橋'],
   ['2027012506','19:05','滋賀','富山','滋賀DH'],]};
 const OLD={'202701011405a':'0101a','202701011505a':'0101b','202701011705a':'0101c'}; // 最初の版の下書きの名前
-// 6番目に 1 を書いた試合は天皇杯・プレーオフ（連勝・連敗ボーナスの対象外）
-const GAMES=Object.entries(DAYS).flatMap(([day,l])=>l.map(([id,time,h,a,place,cup])=>({id,day,time,h,a,place,cup,at:`${day}T${time}:00+09:00`})));
+// 6番目に番号を書いた試合は天皇杯・プレーオフ（全試合共通の点数だけ）。天皇杯の番号は公式の M1〜M23、'#1' は M1 の勝者
+const GAMES=Object.entries(DAYS).flatMap(([day,l])=>l.map(([id,time,h,a,place,cup])=>({id,day,time,get h(){return side(h)},get a(){return side(a)},place,cup,at:`${day}T${time}:00+09:00`})));
+const side=t=>{if(t[0]!=='#')return t;const g=GAMES.find(x=>x.cup===Number(t.slice(1))),r=res[g.id];return r?r.h>r.a?g.h:g.a:TEAMS[g.h]&&TEAMS[g.a]?`${g.h}か${g.a}`:`M${g.cup}の勝者`};
+const known=g=>!!TEAMS[g.h]&&!!TEAMS[g.a]; // 対戦相手が決まっているか
+const color=t=>TEAMS[t]?.[0]||'#9095a3';
 // 外国籍・帰化・アジア枠の選手（公式サイトのリーグ登録国籍と、帰化の印。2027-01-01時点）。ここにない選手は日本人選手
 const FOREIGN='メイヨ ニック,ファーダウス・アイマク,ルーカス・サレー,ヨーリ・チャイルズ,ケーシー・プレイサー,キーボン・ハリス,マーカス・リー,河田チリジ,マイク・ダウム,ジェイデン・リディ,マット・ボンズ,アレックス・カーク,モハメド-アリ・アブドゥル-ラフマン,ヤニー・ウェッツェル,ジャオ・バイチン,マーク・スミス,アンジェロ・チョル,ディー・ジェイ・ホグ,キヨンテ・ジョンソン,ライアン・ロシター,ラクラン・オルブリッチ,トレイ・ジョーンズ,ケリー・ブラックシアー・ジュニア,スタンリー・ジョンソン,エージェー・エドゥ,ジェームズ・ベル,ドワイト・ラモス,ゲイリー・クラーク,マークイーズ・ボールデン,ジョン・ハーラー,ジャレット・カルバー,セルジオ・エル・ダーウィッチ,ジェイク・レイマン,ネイサン・ブース,サーディ・ラベナ,アミール・シムズ,ブライアン・アンゴラ,ダラル・ウィリス・ジュニア,ドンテ・グランタム,ブライソン・ウィリアムズ,ジョシュ・ホーキンソン,デジョン・ジャロウ,ライアン・ルーサー,クエンティン・ミロラ・ブラウン,スコット・エサトン,アーロン・ヘンリー,トーマス・ケネディ,アーロン・ホワイト,ショーン・オマラ,ダバンテ・ガードナー,デイミアン・ドットソン,デリック・マイケル・エクスザビエロ,ナシール・リトル,ハンズ・ヴァンウェーン,デイビッド・ダジンスキー,ソン・ギョチャン,セバスチャン・サイズ,ジェイムズ・パルマージュニア,ダモンテ・ドッド,ヴォーディミル・ゲルン,コービー・マキューエン,キーファー・ラベナ,デイビッド・ヌワバ,ケビン・ジョーンズ,グラント・ジェレット,ジャック・クーリー,ジョナサン・ウィリアムズ,ブランドン・ランドルフ,ネイト・ウィリアムズ,ウィリアムス・ニカ,マット・コステロ,ルーク・メイ,アイラ・ブラウン,チェ・ジュンヨン,ジャレル・ブラントリー,リーヴァイ・ランドルフ,アキル・ミッチェル,クリストファー・スミス,ドウェイン・エバンス,コフィ・コーバーン,ニック・メイヨ,キャメロン・マクガスティ,アイザイア・リバース,マイク・コッツァー,カイル・リチャードソン,アレックス・デイビス,D.J・ニュービル,デレク・パードン,コルビー・ジョーンズ,ブランドン・アシュリー,カイ・ソット,エヴァンスルーク,ワース・スミス,ジェイク・ヴァン・タバーゲン,テレンス・デイビス,ヴィット・ブラウン,ジョシュ・ハレルソン,ザック・オーガスト,ライアン・クリーナー,游艾喆,ゼイビア・スニード,ニック・ケイ,デクスター・デニス,ジェームズ・マイケル・マカドゥー,マーク・アルーホリー,ジョーダン・ヒース,ラウリー・アルキンズ,レイ・パークスジュニア,ヴィック・ロー,フィン・ディレイニー,ティム・ソアレス,トレイ・ケル,オーティス・フレイジャー,エルジー・ギル,ギャビン・エドワーズ,アイザック・フォトゥ,チャールズ・ジャクソン,マイケル・フィリップス,デメトレ・リバース,アンジェロ・カロイアロ,デヴィン・ウィリアムズ,ディー・ジェイ・ステフェンズ,イアン・ミラー,ジェームズ・マイケル・マカドゥ'.split(',');
 // 2027-01-01〜03：GAME1は日本人選手だけ。GAME2は1日で日本人10人・それ以外3人まで
@@ -236,8 +274,8 @@ const LIMIT={'2027-01-01':{j:99,f:0},'2027-01-02':{j:99,f:0},'2027-01-03':{j:10,
 const label=d=>{const[,m,n]=d.split('-').map(Number);return m+'/'+n};
 
 // チームのロゴは複製せず、公式サイトの画像をそのまま表示する。読めなければ名前だけになる
-const LOGO={'神戸':'ns','信州':'bw','川崎':'kb','秋田':'an','A東京':'at','群馬':'gc','北海道':'lh','仙台':'se','富山':'tg','東京SR':'sr','名古屋D':'dd','三河':'sm','佐賀':'sg','大阪':'oe','琉球':'rg','千葉J':'cj','長崎':'nv','広島':'hd','横浜BC':'yb','A千葉':'ac','三遠':'sn','滋賀':'ls','島根':'ss','茨城':'ir','宇都宮':'ub','京都':'kh'};
-const logo=t=>`<img class="logo" src="https://www.bleague.jp/files/user/common/img/logo/2026/m/${LOGO[t]}.png" alt="" width="76" height="76" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
+const LOGO={'神戸':'ns','信州':'bw','川崎':'kb','秋田':'an','A東京':'at','群馬':'gc','北海道':'lh','仙台':'se','富山':'tg','東京SR':'sr','名古屋D':'dd','三河':'sm','佐賀':'sg','大阪':'oe','琉球':'rg','千葉J':'cj','長崎':'nv','広島':'hd','横浜BC':'yb','A千葉':'ac','三遠':'sn','滋賀':'ls','島根':'ss','茨城':'ir','宇都宮':'ub','京都':'kh','福島':'ff','横浜EX':'ex','立川':'td'};
+const logo=t=>!LOGO[t]?`<i class="logo nologo" style="background:${color(t)}" aria-hidden="true">${TEAMS[t]?t[0]:'?'}</i>`:`<img class="logo" src="https://www.bleague.jp/files/user/common/img/logo/2026/m/${LOGO[t]}.png" alt="" width="76" height="76" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -297,9 +335,22 @@ async function sync(){ // 相手の予想は、開始時刻を過ぎるまで画
     const m=me&&pick(g,me.who),clean=same(draft[g.id],saved[g.id]);
     if(m){recs[g.id]=d[`p_${g.id}_${me.who}`];saved[g.id]=m;if(clean||started(g))draft[g.id]=m}
   }
+  const cp=w=>{const x=d['c_2027_'+w];return x&&x.ts<Date.parse(CUP1.at)?parse(x.v,v=>{const c=cleanCup(v);return cupFull(c)?c:null}):null};
+  cup.done=Object.fromEntries(IDS.map(w=>[w,!!cp(w)]));cup.open=started(CUP1)?Object.fromEntries(IDS.map(w=>[w,cp(w)])):{};
+  const mc=me&&cp(me.who);if(mc){const clean=cupSame(cup.draft,cup.saved)||cupSame(cup.draft,null);cup.rec=d['c_2027_'+me.who];cup.saved=mc;if(clean||started(CUP1))cup.draft=mc}
   synced=true;
 }
 const NET='通信できませんでした。電波を確かめて、もう一度試してください。';
+
+// 天皇杯の優勝・準優勝の予想。c_2027_人={v,ts}。1回戦の最初の試合の開始時刻に締切。点数は決勝の日に足す
+const CUPS=GAMES.filter(g=>g.cup),CUP1=CUPS[0],CUPF=CUPS[CUPS.length-1],ENTRY=CUPS.filter(g=>g.cup<=16).flatMap(g=>[g.h,g.a]).filter(t=>TEAMS[t]);
+const cleanCup=c=>{c=c&&typeof c==='object'?c:{};const t=x=>ENTRY.includes(x)?x:'';return{c:t(c.c),r:t(c.r)}};
+const cupFull=c=>!!c&&!!c.c&&!!c.r&&c.c!==c.r,cupSame=(a,b)=>JSON.stringify(cleanCup(a))===JSON.stringify(cleanCup(b));
+let cup={draft:cleanCup(),saved:null,rec:null,open:{},done:{}};
+const cupTodo=()=>!started(CUP1)&&!cup.saved;
+function cupPts(w){ // 決勝の結果が出てから
+  const r=dayDone(CUPF.day)&&res[CUPF.id];if(!r)return null;const p=cup.open[w],win=r.h>r.a?CUPF.h:CUPF.a,lose=r.h>r.a?CUPF.a:CUPF.h,c=p?.c===win?50:0,q=p?.r===lose?50:0;
+  return {c,r:q,v:c+q,win,lose}}
 
 // 採点（2027-01-01に決めたルール）。r.z は1秒以上出場して0点だった選手
 function score(p,r,b={h:100,a:100}){ // b=勝者を当てたときの点数（winPts）
@@ -317,7 +368,7 @@ function score(p,r,b={h:100,a:100}){ // b=勝者を当てたときの点数（wi
 // 採点は、その日の全試合の結果がそろってから
 // 連勝・連敗ボーナス（2027-01-02 から・レギュラーシーズンだけ）。10連敗以上のチームの勝ち、10連勝以上のチームに勝つ予想は、
 // 勝者の100点の代わりに 10〜14で200点、15〜19で300点…。両方に当てはまるときだけ足す。連勝・連敗はその日の試合前の数
-const exact=d=>{const f=forms[d];return f&&f.asof<d&&Object.keys(DAYS).every(x=>x>=d||x<=f.asof)?f:null};
+const exact=d=>{const f=forms[d];return f&&f.asof<d&&Object.keys(DAYS).every(x=>x>=d||x<=f.asof||of(x).every(g=>g.cup))?f:null};
 const useBonus=g=>g.day>='2027-01-02'&&!g.cup;
 const runs=(g,w)=>{const f=useBonus(g)&&exact(g.day),n=t=>{const v=f&&f.t[t];return Array.isArray(v)&&Number.isInteger(v[0])?v[0]:0},me=n(w==='h'?g.h:g.a),op=n(w==='h'?g.a:g.h);return [me<=-10?-me:0,op>=10?op:0]};
 // 応援チームの負けを予想して、そのチームが勝ったら-300点（2027-01-02 から・レギュラーシーズンだけ・本人だけ）
@@ -336,17 +387,17 @@ const SETS=[{n:'GAME1',days:['2027-01-01','2027-01-02']},{n:'GAME2',days:['2027-
 const hits=(w,list)=>list.filter(g=>dayDone(g.day)&&score(open[g.id]?.[w],res[g.id]).s>0).length;
 function extra(w,d){ // その日の、試合の予想以外の点数。n=当てた人数 of=数える試合 v=点数（判定しない日は null）
   const s=SETS.find(s=>s.days[s.days.length-1]===d),l=GAMES.filter(g=>s?s.days.includes(g.day):g.day===d),n=hits(w,l);
-  return {n,of:`${s?s.n:label(d)}の${l.length}試合`,v:s&&s.days.every(dayDone)?(n?0:-100):null};
+  return {n,of:`${s?s.n:label(d)}の${l.length}試合`,v:s&&s.days.every(dayDone)?(n?0:-100):null,cup:d===CUPF.day?cupPts(w):null};
 }
 const pts=v=>(v<0?'−':'')+Math.abs(v)+'点';
-const total=(w,list)=>plays(w,list)+[...new Set(list.map(g=>g.day))].reduce((t,d)=>t+(extra(w,d).v||0),0); // list は1日分まるごと渡す
-const roster=t=>TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
+const total=(w,list)=>plays(w,list)+[...new Set(list.map(g=>g.day))].reduce((t,d)=>{const e=extra(w,d);return t+(e.v||0)+(e.cup?.v||0)},0); // list は1日分まるごと渡す
+const roster=t=>!TEAMS[t]?.[1]?[]:TEAMS[t][1].split(',').map(x=>{const i=x.indexOf(' ');return{n:x.slice(0,i),name:x.slice(i+1)}});
 function picker(g,id,val,first,p){ // p があれば予想用：選べない区分は出さない・押せなくする
   const only=p&&LIMIT[g.day]?.f===0,all=[g.h,g.a].flatMap(roster).map(x=>x.name),bad=only&&val&&kind(p)==='f',other=val&&!bad&&!all.includes(val);
   const list=t=>roster(t).filter(x=>!only||!FSET.has(norm(x.name))),dk=x=>p?` data-k="${FSET.has(norm(x))?'f':'j'}"`:'';
-  const free=!p?`<option value="*"${other?' selected':''}>ほかの選手（名前を入力）</option>`:[['j','ほかの日本人選手'],['f','ほかの外国籍・帰化・アジア枠']].filter(x=>!only||x[0]==='j').map(([k,l])=>`<option value="*${k}" data-k="${k}"${other&&kind(p)===k?' selected':''}>${l}（名前を入力）</option>`).join('');
-  const opts=[g.h,g.a].map(t=>`<optgroup label="${t}">${list(t).map(x=>`<option value="${x.name}"${dk(x.name)}${x.name===val?' selected':''}>${x.n==='-'?'':x.n+' '}${x.name}</option>`).join('')}</optgroup>`).join('');
-  return `<div><select id="${id}"><option value="">${first}</option>${bad?`<option value="${esc(val)}" data-k="f" selected>${esc(val)}（選べません）</option>`:''}${opts}${free}</select><input id="${id}-x" maxlength="40" aria-label="選手の名前" placeholder="選手の名前" value="${other?esc(val):''}" style="margin-top:6px"${other?'':' hidden'}></div>`;
+  const free=!p||g.cup?`<option value="*"${other?' selected':''}>ほかの選手（名前を入力）</option>`:[['j','ほかの日本人選手'],['f','ほかの外国籍・帰化・アジア枠']].filter(x=>!only||x[0]==='j').map(([k,l])=>`<option value="*${k}" data-k="${k}"${other&&kind(p)===k?' selected':''}>${l}（名前を入力）</option>`).join('');
+  const opts=[g.h,g.a].map(t=>`<optgroup label="${t}">${list(t).map(x=>`<option value="${x.name}"${dk(x.name)}${x.name===val?' selected':''}>${x.n==='-'?'':x.n+' '}${x.name}</option>`).join('')||'<option disabled>名簿がありません（下の「ほかの選手」へ）</option>'}</optgroup>`).join('');
+  return `<div><select id="${id}"><option value="">${first}</option>${bad?`<option value="${esc(val)}" data-k="f" selected>${esc(val)}（選べません）</option>`:''}${opts}${free}</select><input id="${id}-x" maxlength="40" aria-label="選手の名前" placeholder="${g.cup?'フルネームで入力':'選手の名前'}" value="${other?esc(val):''}" style="margin-top:6px"${other?'':' hidden'}></div>`;
 }
 const readPick=id=>$(id).value[0]==='*'?$(id+'-x').value.trim():$(id).value;
 const row=(id,label,body)=>`<div class="row"><label for="${id}">${label}</label>${body}</div>`;
@@ -354,15 +405,32 @@ const num=(id,v,hint)=>`<input class="num" id="${id}" type="text" inputmode="num
 const head=(g,t)=>`<div class="meta"><span><b>${g.time}</b> 開始</span><span>${t}・${g.place}</span></div>`;
 // 連勝・連敗。その試合日の分がまだなければ、いちばん新しい分を出す
 const formOf=d=>forms[Object.keys(forms).filter(k=>k<=d).sort().pop()];
-const streak=(g,t)=>{const f=formOf(g.day)?.t[t];if(!Array.isArray(f)||!f.slice(0,3).every(Number.isInteger)||!f[0])return '';const n=Math.abs(f[0]);
+const streak=(g,t)=>{const f=g.cup?null:formOf(g.day)?.t[t];if(!Array.isArray(f)||!f.slice(0,3).every(Number.isInteger)||!f[0])return '';const n=Math.abs(f[0]);
   return `<span class="form"><em class="${f[0]>0?'up':'dn'}">${n>1?n+'連':'1'}${f[0]>0?'勝':'敗'}</em><i>直近5試合</i> <i>${f[1]}勝${f[2]}敗</i></span>`};
 const vs=(g,r)=>`<h2 class="card"><span class="${r&&r.h<r.a?'lose':''}">${logo(g.h)}${g.h}${r?'':streak(g,g.h)}</span> <span class="mid${r?' pts':''}">${r?`${r.h} − ${r.a}`:'vs'}</span> <span class="${r&&r.a<r.h?'lose':''}">${logo(g.a)}${g.a}${r?'':streak(g,g.a)}</span></h2>${bonus(g)}`;
 const team=(g,w)=>w==='h'?g.h:w==='a'?g.a:'−';
 const show=(g,p)=>p&&p.w?`<div class="pickbox"><p class="pick">${team(g,p.w)}の勝ち${p.m?`・${p.m}点差`:''}</p><p>最大得点者：<b>${esc(p.s||'−')}</b>${p.p?`（${p.p}点）`:''}</p></div>`:'<p>予想は保存されていません。</p>';
 
+const wait=g=>`<section>${head(g,'開始時刻に締切')}${vs(g)}<p>対戦相手が決まると、予想を入れられます。</p></section>`;
+const cupOpt=(v,first)=>`<option value="">${first}</option>`+ENTRY.map(t=>`<option${t===v?' selected':''}>${t}</option>`).join('');
+function cupForm(){ // 自分の優勝・準優勝の予想（1回戦の日のいちばん上）
+  if(day!==CUP1.day)return '';if(started(CUP1))return cupShow();
+  return `<section class="cup"><h2>優勝・準優勝の予想</h2><p>当たればそれぞれ50点。${label(CUP1.day)} ${CUP1.time}に締切です。</p>${row('cupc','優勝',`<select id="cupc">${cupOpt(cup.draft.c,'チームをえらぶ')}</select>`)}${row('cupr','準優勝',`<select id="cupr">${cupOpt(cup.draft.r,'チームをえらぶ')}</select>`)}<p class="state" id="cupst" role="status"></p><button id="cupsave" style="margin-top:8px">優勝・準優勝を保存</button></section>`}
+const cupOne=w=>day!==CUP1.day?'':`<section class="cup"><h2>優勝・準優勝の予想</h2>${started(CUP1)?cup.open[w]?`<div class="pickbox"><p class="pick">優勝：${cup.open[w].c}</p><p>準優勝：<b>${cup.open[w].r}</b></p></div>`:'<p>予想は保存されていません。</p>':`<p>${cup.done[w]?'保存済みです。':'まだ保存していません。'}${label(CUP1.day)} ${CUP1.time}に見られます。</p>`}</section>`;
+function cupShow(){ // 2人分を並べる（答え合わせ）
+  const x=IDS.map(cupPts),e=x[0],cell=(w,i,k)=>{const v=x[i]?.[k];return `<td class="${v?'hit':''}">${cup.open[w]?.[k]||'−'}${v?' <span class="pt">+50点</span>':''}</td>`};
+  return `<section class="cup"><h2>優勝・準優勝の予想</h2><table><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}${e?'<th>結果</th>':''}</tr></thead><tbody>${[['優勝','c','win'],['準優勝','r','lose']].map(([l,k,f])=>`<tr><th>${l}</th>${IDS.map((w,i)=>cell(w,i,k)).join('')}${e?`<td>${e[f]}</td>`:''}</tr>`).join('')}</tbody></table>${e?'':`<p class="note" style="margin:10px 0 0">点数は、${label(CUPF.day)}の決勝の採点で足します。</p>`}</section>`}
+async function saveCup(){
+  const c=cleanCup(cup.draft);if(busy||started(CUP1)||!cupFull(c)||cupSame(c,cup.saved))return;
+  busy=true;note='';status();const key='c_2027_'+me.who;
+  try{const r=await api(key,'PUT',{v:JSON.stringify(c),ts:NOW});
+    if(r.ts>=Date.parse(CUP1.at)){if(cup.rec)await api(key,'PUT',cup.rec);note='締め切り時刻を過ぎたため、優勝・準優勝の予想は保存できませんでした。'}else{cup.rec=r;cup.saved=c}}catch{note=NET}
+  busy=false;message();status();if(note)$('msg').scrollIntoView({block:'center'});return note;
+}
 function form(g){
+  if(!known(g))return wait(g);
   const p=cleanPick(draft[g.id]),k=g.id;
-  const btn=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${TEAMS[t][0]}">${logo(t)}${t}<small>${l}</small>${streak(g,t)}</button>`;
+  const btn=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${color(t)}">${logo(t)}${t}<small>${l}</small>${streak(g,t)}</button>`;
   const ok=settled(g);return `<section><details class="fold${ok?' free':''}" data-fold="${k}"${ok&&!unfold.has(k)?'':' open'}><summary>${brief(g)}</summary>${head(g,'開始時刻に締切')}<div class="teams">${btn('h',g.h,'ホーム')}${btn('a',g.a,'アウェイ')}</div>${bonus(g)}
   ${row(k+'-m','得点差',`<div class="step"><button data-step="-1" data-g="${k}" aria-label="得点差を1減らす">−</button>${num(k+'-m',p.m,'点差')}<button data-step="1" data-g="${k}" aria-label="得点差を1増やす">＋</button></div>`)}
   ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ',p))}${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
@@ -370,22 +438,22 @@ function form(g){
 }
 const rule=()=>{const l=LIMIT[day];return l?`<p class="rule"><b>${l.f?'GAME2':'GAME1'}</b>：最大得点者は${l.f?`日本人${l.j}人・外国籍など${l.f}人までです。`:'日本人選手だけ選べます。'}${l.f?'<br><b id="cnt"></b>':''}</p>`:''};
 // 保存を押した日時（保存先の時計・日本時間）
-const savedAt=id=>{const t=recs[id]?.ts;if(!t)return '';const d=new Date(t+9*36e5);return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${d.toISOString().slice(11,16)}`};
+const savedAt=id=>savedTime(recs[id]?.ts),savedTime=t=>{if(!t)return '';const d=new Date(t+9*36e5);return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${d.toISOString().slice(11,16)}`};
 // 保存できていて、直すところがない試合は1行に畳む
 const settled=g=>full(saved[g.id])&&same(draft[g.id],saved[g.id])&&room(g,kind(saved[g.id]));
 const brief=g=>{const p=saved[g.id];return p?`<span class="line"><b>${g.time}</b>${logo(g.h)}<span>${g.h} vs ${g.a}</span>${logo(g.a)}<i>直す</i></span><span class="what">${team(g,p.w)}の勝ち・${p.m}点差・${esc(p.s)} ${p.p}点</span><span class="state done">保存済み（${savedAt(g.id)}）</span><span class="shut">閉じる</span>`:''};
 const late=()=>shown().some(useBonus)&&!exact(day)?'<p class="note" style="margin:10px 4px 0">この日の連勝・連敗ボーナスは、前の試合日の結果が出てから決まります。</p>':'';
-const asof=()=>{const f=formOf(day);return late()+(f?`<p class="note" style="margin:10px 4px 0">連勝・連敗は${label(f.asof)}の全試合が終わった時点です。</p>`:'')};
-const mine=()=>'<div class="count" id="count" role="status"></div>'+rule()+asof()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}${saved[g.id]?`<p class="state done">保存済み（${savedAt(g.id)}）</p>`:''}</section>`:form(g)).join('')+(shown().every(started)?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
-const theirs=w=>shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${done[g.id]?.[w]?'保存済みです。':'まだ保存していません。'}${g.time}に見られます。</p>`}</section>`).join('');
+const asof=()=>{const f=shown().every(g=>g.cup)?null:formOf(day);return late()+(f?`<p class="note" style="margin:10px 4px 0">連勝・連敗は${label(f.asof)}の全試合が終わった時点です。</p>`:'')};
+const mine=()=>'<div class="count" id="count" role="status"></div>'+rule()+asof()+cupForm()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}${saved[g.id]?`<p class="state done">保存済み（${savedAt(g.id)}）</p>`:''}</section>`:form(g)).join('')+(shown().every(g=>started(g)||!known(g))?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
+const theirs=w=>cupOne(w)+shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${!known(g)?'対戦相手が決まるのを待っています。':(done[g.id]?.[w]?'保存済みです。':'まだ保存していません。')+g.time+'に見られます。'}</p>`}</section>`).join('');
 function detail(){ // 1日の点数の内わけ
   const x=IDS.map(w=>extra(w,day)),tr=(h,f)=>`<tr><th>${h}</th>${IDS.map((w,i)=>`<td>${f(w,x[i])}</td>`).join('')}</tr>`;
-  return `<table class="detail"><thead><tr><th>内わけ</th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${tr('試合の予想',w=>pts(plays(w,shown())))}${tr(`最大得点者の当たり<small>${x[0].of}</small>`,(w,e)=>`<b>${e.n}人</b>`)}${x[0].v===null?'':tr('最大得点者の全滅<small>0人なら−100点</small>',(w,e)=>e.v?`<span class="pt bad">${pts(e.v)}</span>`:'なし')}</tbody></table>`;
+  return `<table class="detail"><thead><tr><th>内わけ</th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${tr('試合の予想',w=>pts(plays(w,shown())))}${tr(`最大得点者の当たり<small>${x[0].of}</small>`,(w,e)=>`<b>${e.n}人</b>`)}${x[0].v===null?'':tr('最大得点者の全滅<small>0人なら−100点</small>',(w,e)=>e.v?`<span class="pt bad">${pts(e.v)}</span>`:'なし')}${x[0].cup?tr('優勝・準優勝の予想<small>それぞれ50点</small>',(w,e)=>e.cup.v?`<span class="pt">+${e.cup.v}点</span>`:'0点'):''}</tbody></table>`;
 }
 function check(){
   return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${pts(total(w,shown()))}</td>`).join('')}</tr></tbody></table>${late()}${detail()}<button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
     :needHand(day)?`<section><div class="msg" style="margin:0"><b>結果を手入力してください</b><br>自動でそろわなかった試合：${shown().filter(g=>!res[g.id]).map(g=>`${g.h} vs ${g.a}`).join('、')}<br>入れ終わると、まとめて採点します。</div></section>`
-    :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b><br>結果は${hm(autoAt(day))}ごろに自動で確認します。</p></section>`)+shown().map(g=>{
+    :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b><br>結果は${hm(autoAt(day))}ごろに自動で確認します。</p></section>`)+(started(CUP1)&&[CUP1.day,CUPF.day].includes(day)?cupShow():'')+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
     const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map((p,i)=>score(p,ok?r:null,winPts(g,IDS[i]))),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
@@ -406,11 +474,12 @@ function pdfPages(d){
   const page=()=>{const e=document.createElement('canvas');e.width=W*2;e.height=H*2;c=e.getContext('2d');c.scale(2,2);c.fillStyle='#eceef2';c.fillRect(0,0,W,H);pages.push(e);
     if(pages.length===1){ // 表紙の帯と1日の合計
       c.fillStyle=INK;c.fillRect(0,0,W,140);c.save();c.beginPath();c.rect(0,0,W,140);c.clip();c.lineWidth=3;c.strokeStyle='#ffffff22';c.beginPath();c.arc(W-70,34,150,0,7);c.stroke();c.strokeStyle='#d8350f';c.beginPath();c.arc(W-70,34,56,0,7);c.stroke();c.restore();
-      text(`B.PREMIER 2026-27 試合予想・${list.length}試合`,X,23,400,{color:'#c9ccd6'});text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,51,420,{size:26,bold:true,color:'#fff'});
+      text(`${list[0].cup?'第102回天皇杯':'B.PREMIER 2026-27'} 試合予想・${list.length}試合`,X,23,400,{color:'#c9ccd6'});text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,51,420,{size:26,bold:true,color:'#fff'});
       IDS.forEach((w,i)=>{const bw=(CW-12)/2,x=X+i*(bw+12),e=extra(w,d),T=78;box(x,T,bw,108,12,'#fff',LINE);c.save();box(x,T,bw,108,12);c.clip();c.fillStyle=COL[i];c.fillRect(x,T,8,108);c.restore();text(WHO[w],x+24,T+30,130,{size:19,bold:true,color:COL[i]});text(pts(total(w,list)),x+150,T+31,bw-168,{size:36,bold:true,num:true,align:'right'});
         c.fillStyle=LINE;c.fillRect(x+24,T+55,bw-42,1);text('試合の予想',x+24,T+70,120);text(pts(plays(w,list)),x+94,T+70,90,{bold:true});
         text('最大得点者の当たり',x+24,T+91,130);text(`${e.of}中 ${e.n}人`,x+160,T+91,bw-178,{bold:true,align:'right'});
-        if(e.v)box(x+bw-108,T+60,94,20,10,'#fbdcd8');if(e.v!==null)text(e.v?`全滅 ${pts(e.v)}`:'全滅なし',x+bw-104,T+70,86,{bold:true,align:e.v?'center':'right',color:e.v?NG:SUB})});y=196}
+        if(e.v)box(x+bw-108,T+60,94,20,10,'#fbdcd8');if(e.v!==null)text(e.v?`全滅 ${pts(e.v)}`:'全滅なし',x+bw-104,T+70,86,{bold:true,align:e.v?'center':'right',color:e.v?NG:SUB});
+        if(e.cup)text(`優勝・準優勝 ${e.cup.v?'+':''}${e.cup.v}点`,x+bw-158,T+70,140,{bold:true,align:'right',color:e.cup.v?OK:SUB})});y=196}
     else{text(`${mm}月${dd}日（${wd}）の答え合わせ`,X,28,500,{size:16,bold:true});y=46}};
   page();
   for(const g of list){
@@ -419,7 +488,7 @@ function pdfPages(d){
     box(X,y,CW,CH,12,'#fff',LINE);
     // 左：チームと得点
     text(g.time,X+14,y+17,60,{size:15,bold:true,num:true});text(g.place,X+66,y+17,L-76,{size:12,color:SUB,align:'right'});
-    [[g.h,r?.h,r&&r.h>r.a],[g.a,r?.a,r&&r.a>r.h]].forEach(([t,n,win],i)=>{const yy=y+56+i*46;box(X+14,yy-15,6,30,3,TEAMS[t][0]);text(t,X+28,yy,84,{size:18,bold:!r||win,color:r&&!win?SUB:INK});text(n??'−',X+110,yy+1,L-120,{size:30,bold:true,num:true,align:'right',color:r&&!win?'#7c808c':INK})});
+    [[g.h,r?.h,r&&r.h>r.a],[g.a,r?.a,r&&r.a>r.h]].forEach(([t,n,win],i)=>{const yy=y+56+i*46;box(X+14,yy-15,6,30,3,color(t));text(t,X+28,yy,84,{size:18,bold:!r||win,color:r&&!win?SUB:INK});text(n??'−',X+110,yy+1,L-120,{size:30,bold:true,num:true,align:'right',color:r&&!win?'#7c808c':INK})});
     c.fillStyle=LINE;c.fillRect(X+L,y+10,1,CH-20);
     // 右：2人の予想と結果
     const x0=X+L+8,cx=cols.map((_,i)=>x0+cols.slice(0,i).reduce((a,b)=>a+b[1],0)),rw=cols.reduce((a,b)=>a+b[1],0)-12;
@@ -433,6 +502,12 @@ function pdfPages(d){
     (r?[team(g,r.h>r.a?'h':'a'),Math.abs(r.h-r.a)+'点差',r.s.join('、'),r.p+'点']:['−','−','−','−']).forEach((t,k)=>text(t,cx[k+1],yr,cols[k+1][1]-4,{size:15,bold:true,align:'center'}));
     y+=CH+GAP;
   }
+  if(d===CUPF.day&&dayDone(d)){ // 優勝・準優勝の予想
+    if(y+152>H-24)page();box(X,y,CW,152,12,'#fff',LINE);text('優勝・準優勝の予想（それぞれ50点）',X+16,y+20,400,{size:15,bold:true});
+    const a=[X+16,X+130,X+390],e=cupPts(IDS[0]);text('優勝',a[1],y+42,250,{size:12,color:SUB,align:'center'});text('準優勝',a[2],y+42,250,{size:12,color:SUB,align:'center'});
+    IDS.forEach((w,i)=>{const q=cupPts(w),p=cup.open[w],yy=y+52+i*33;box(X+10,yy,CW-20,30,7,TINT[i]);text(WHO[w],a[0]+4,yy+15,90,{size:14,bold:true,color:COL[i]});
+      [[p?.c,q.c],[p?.r,q.r]].forEach(([t,v],k)=>text((t||'予想なし')+(v?' +50点':''),a[k+1],yy+15,250,{size:15,bold:!!v,align:'center',color:v?OK:t?INK:SUB}))});
+    text('結果',a[0]+4,y+134,90,{size:14,bold:true});text(e.win,a[1],y+134,250,{size:15,bold:true,align:'center'});text(e.lose,a[2],y+134,250,{size:15,bold:true,align:'center'})}
   pages.forEach((e,i)=>{c=e.getContext('2d');text(`${i+1} / ${pages.length}`,X,H-12,CW,{size:11,color:SUB,align:'right'})});
   return pages;
 }
@@ -458,7 +533,7 @@ function record(){ // 成績：トータルと月ごと
   const line=(n,list,all)=>{const t=IDS.map(w=>total(w,list)+(all?BASE[w]:0)),top=Math.max(...t);return `<tr><th>${n}<br><small>${all?'月末に反映':list.filter(g=>dayDone(g.day)).length+'試合分'}</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${pts(x)}</td>`).join('')}</tr>`};
   const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
   return `<section><h2>成績</h2><table class="rec wide"><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES.filter(g=>CLOSED.includes(g.day.slice(0,7))),true)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">月の点数は、全試合の結果がそろった日から足していきます。トータルには、その月が全部終わってから反映します。</p></section>
-  <section><h2>採点のルール</h2><h3>全試合共通</h3><ul><li>勝者：100点（連勝・連敗ボーナスの試合は下のとおり）</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li></ul><h3>レギュラーシーズンだけ（1/2から）</h3><ul><li>10連敗以上のチームの勝ち、または10連勝以上のチームに勝つ予想が当たったら、勝者の点数が100点の代わりに200点。15以上は300点、20以上は400点と、5つごとに100点上がる</li><li>10連敗以上のチームが10連勝以上のチームに勝つ予想が当たったら、両方の点数を足す</li><li>連勝・連敗は、その試合が始まる前の数。天皇杯とプレーオフは対象外</li><li>きょうへいが千葉ジェッツの負けを予想して、千葉ジェッツが勝ったら：−300点</li><li>よしひろが茨城ロボッツの負けを予想して、茨城ロボッツが勝ったら：−300点</li></ul><h3>1/1〜1/3のルール</h3><ul><li>GAME1（1/1・1/2）、GAME2（1/3）のそれぞれ13試合で、最大得点者を1人も当てられなければ：−100点（1人ずつ判定。予想していない試合は外れと同じ）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
+  <section><h2>採点のルール</h2><h3>全試合共通</h3><ul><li>勝者：100点（連勝・連敗ボーナスの試合は下のとおり）</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li></ul><h3>レギュラーシーズンだけ（1/2から）</h3><ul><li>10連敗以上のチームの勝ち、または10連勝以上のチームに勝つ予想が当たったら、勝者の点数が100点の代わりに200点。15以上は300点、20以上は400点と、5つごとに100点上がる</li><li>10連敗以上のチームが10連勝以上のチームに勝つ予想が当たったら、両方の点数を足す</li><li>連勝・連敗は、その試合が始まる前の数。天皇杯とプレーオフは対象外</li><li>きょうへいが千葉ジェッツの負けを予想して、千葉ジェッツが勝ったら：−300点</li><li>よしひろが茨城ロボッツの負けを予想して、茨城ロボッツが勝ったら：−300点</li></ul><h3>天皇杯（1/5〜1/11）</h3><ul><li>点数は「全試合共通」だけ。連勝・連敗ボーナス、−300点、最大得点者の全滅はなし</li><li>最大得点者は、人数や国籍の制限なし</li><li>優勝と準優勝のチームを当てたら、それぞれ50点。1/5 11:00に締切で、点数は決勝（1/11）の採点で足す</li></ul><h3>1/1〜1/3のルール</h3><ul><li>GAME1（1/1・1/2）、GAME2（1/3）のそれぞれ13試合で、最大得点者を1人も当てられなければ：−100点（1人ずつ判定。予想していない試合は外れと同じ）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
 function pinForm(w){const neu=!named[w];
@@ -470,16 +545,16 @@ let drawn='';
 // 予想のページでは、次の試合日の最初の試合の1時間前になったら前の日を隠す（記録は消さない。答え合わせには残る）
 const gone=d=>{const n=Object.keys(DAYS).find(x=>x>d);return !!n&&now()>=Math.min(...of(n).map(g=>Date.parse(g.at)))-36e5};
 const tabDays=()=>Object.keys(DAYS).filter(d=>!IDS.includes(tab)||!gone(d));
-const lockState=()=>GAMES.map(started).join()+Object.keys(DAYS).map(gone).join()+Object.keys(DAYS).map(needHand).join();
+const lockState=()=>GAMES.map(started).join()+GAMES.map(known).join()+Object.keys(DAYS).map(gone).join()+Object.keys(DAYS).map(needHand).join();
 function message(){$('msg').textContent=note}
 const left2=(t,m=Math.max(1,Math.ceil(t/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60))=>d?`${d}日${h?h+'時間':''}`:h?`${h}時間${m%60?m%60+'分':''}`:m+'分';
 function marks(){ // 次の締切と、日付タブの「あと何試合」
   const on=me&&synced,g=on&&GAMES.filter(g=>!started(g)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at))[0];
   $('next').hidden=!g;
-  if(g){const same=GAMES.filter(x=>x.at===g.at),n=same.filter(x=>!saved[x.id]).length;
-    const t=`次の締切まで<b>${left2(Date.parse(g.at)-now())}</b><span>${label(g.day)} ${g.time}　${same.length>1?`${same.length}試合`:`${g.h} vs ${g.a}`}・${n?same.length>1?`${n}試合が未保存`:'未保存':'保存済み'}</span>`;
-    if($('next').dataset.t!==t){$('next').dataset.t=t;$('next').innerHTML=t}$('next').className=n?'ng':''}
-  for(const b of document.querySelectorAll('[data-day]')){const l=of(b.dataset.day).filter(g=>!started(g)),n=on?l.filter(g=>!saved[g.id]).length:0,e=b.querySelector('em');
+  if(g){const same=GAMES.filter(x=>x.at===g.at),n=same.filter(x=>known(x)&&!saved[x.id]).length,cw=g.at===CUP1.at&&cupTodo(),no=!same.some(known);
+    const t=`次の締切まで<b>${left2(Date.parse(g.at)-now())}</b><span>${label(g.day)} ${g.time}　${same.length>1?`${same.length}試合`:`${g.h} vs ${g.a}`}・${no?'対戦相手待ち':n?same.length>1?`${n}試合が未保存`:'未保存':'保存済み'}${cw?'・優勝予想が未保存':''}</span>`;
+    if($('next').dataset.t!==t){$('next').dataset.t=t;$('next').innerHTML=t}$('next').className=n||cw?'ng':''}
+  for(const b of document.querySelectorAll('[data-day]')){const l=of(b.dataset.day).filter(g=>!started(g)),n=on?l.filter(g=>known(g)&&!saved[g.id]).length:0,e=b.querySelector('em');
     e.hidden=!n;e.textContent='あと'+n;e.className=n&&Date.parse(l[0].at)-now()<1728e5?'':'far'} // 締切まで2日を切ったら赤
 }
 function status(){
@@ -487,8 +562,11 @@ function status(){
   for(const d of document.querySelectorAll('.fold')){const g=GAMES.find(g=>g.id===d.dataset.fold),ok=settled(g),t=brief(g),h=d.querySelector('summary');
     d.classList.toggle('free',ok);if(!ok)d.open=true;if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}}
   if($('count'))$('count').hidden=!synced;
-  if($('count')){const l=shown(),n=l.filter(g=>saved[g.id]).length,rest=l.length-n,shut=l.filter(g=>!saved[g.id]&&started(g)).length;
-    $('count').className='count'+(rest?' ng':'');$('count').innerHTML=`<b>保存済み ${n}/${l.length}</b><span>${!rest?'全試合を保存できています。':rest>shut?`あと${rest-shut}試合、保存していません。`:''}${shut?`${shut}試合は保存しないまま締め切りました。`:''}</span>`}
+  if($('count')){const l=shown(),n=l.filter(g=>saved[g.id]).length,rest=l.length-n,shut=l.filter(g=>!saved[g.id]&&started(g)).length,un=l.filter(g=>!known(g)&&!started(g)).length;
+    $('count').className='count'+(rest>un?' ng':'');$('count').innerHTML=`<b>保存済み ${n}/${l.length}</b><span>${!rest?'全試合を保存できています。':rest>shut+un?`あと${rest-shut-un}試合、保存していません。`:''}${un?`${un}試合は対戦相手待ちです。`:''}${shut?`${shut}試合は保存しないまま締め切りました。`:''}</span>`}
+  if($('cupst')){const c=cleanCup(cup.draft),ok=cupFull(c),s=cupSame(c,cup.saved),dup=c.c&&c.c===c.r,at=cup.rec?savedTime(cup.rec.ts):'';
+    $('cupst').textContent=dup?'優勝と準優勝には別のチームを選んでください。':cup.saved&&s?`保存済み（${at}）`:!ok?(cup.saved?'':'未保存：')+'あと '+[c.c?'':'優勝',c.r?'':'準優勝'].filter(Boolean).join('・')+(cup.saved?`（${at}に保存した予想は残っています）`:''):cup.saved?`変更をまだ保存していません（前の保存 ${at}）`:'未保存：入力できました。保存を押してください';
+    $('cupst').className='state '+(cup.saved&&s?'done':'ng');$('cupsave').disabled=busy||!ok||s}
   if(!$('save'))return;
   if($('cnt')){const c=count(day,inDraft),l=LIMIT[day];$('cnt').textContent=`いま 日本人${c.j}/${l.j}人・外国籍など${c.f}/${l.f}人`}
   for(const g of shown()){const s=$(g.id+'-s');if(s&&LIMIT[day]){const ok={j:room(g,'j'),f:room(g,'f')};for(const o of s.querySelectorAll('[data-k]'))o.disabled=!ok[o.dataset.k]&&!o.selected}}
@@ -505,7 +583,7 @@ function draw(){
   if(!tab)tab=me.who;
   const list=tabDays();if(tab!=='record'&&!list.includes(day))day=list.find(d=>d>=today())||list[list.length-1];if(!DAYS[day])day=list[list.length-1];
   $('tabs').innerHTML=[...IDS.map(w=>[w,WHO[w],w===me.who?'あなた':'見るだけ']),['check','答え合わせ','結果'],['record','成績','点数']].map(([i,n,s])=>`<button role="tab" data-tab="${i}" aria-selected="${tab===i}">${n}<small>${s}</small></button>`).join('');
-  $('days').innerHTML=list.map(d=>`<button role="tab" data-day="${d}" aria-selected="${day===d}">${label(d)}<small>${DAYS[d].length}試合</small><em hidden></em></button>`).join('');
+  $('days').innerHTML=list.map(d=>`<button role="tab" data-day="${d}" aria-selected="${day===d}">${label(d)}<small>${of(d)[0].cup?'天皇杯':DAYS[d].length+'試合'}</small><em hidden></em></button>`).join('');
   $('days').hidden=tab==='record';
   const sel=$('days').querySelector('[aria-selected=true]');$('days').scrollLeft=sel.offsetLeft-($('days').clientWidth-sel.offsetWidth)/2;
   $('view').innerHTML=tab===me.who?mine():tab==='check'?check():tab==='record'?record():theirs(tab);status();
@@ -518,7 +596,7 @@ async function refresh(quiet){
   if(typing||document.querySelector('details[id][open]')||$('pinf')||(quiet&&me&&tab===me.who&&drawn===lockState())){message();status()}else draw();
 }
 const put=(id,ch)=>{draft[id]=cleanPick({...draft[id],...ch});keep('bp-draft-'+me.who,draft);status()};
-function enter(m){synced=false;unfold.clear();me=m;tab=m.who;saved={};recs={};draft={};keep('bp-me',m);
+function enter(m){synced=false;unfold.clear();me=m;tab=m.who;saved={};recs={};draft={};keep('bp-me',m);cup={draft:cleanCup(load('bp-cup-'+m.who)),saved:null,rec:null,open:{},done:{}};
   const d=load('bp-draft-'+m.who)||{},old=load('bpremier-0101')?.picks||{}; // 前の版で入れた予想は下書きとして引き継ぐ
   for(const g of GAMES){const p=cleanPick(d[g.id]||old[OLD[g.id]]);if(!same(p,null)&&!started(g))draft[g.id]=p}}
 
@@ -561,7 +639,8 @@ $('view').addEventListener('click',e=>{
   if(b.dataset.who){note='';message();$('view').innerHTML=pinForm(b.dataset.who);$('pin').focus()}
   else if(b.id==='back'){note='';draw()}
   else if(b.id==='pdf')openPdf();
-  else if(b.id==='save')savePicks();
+  else if(b.id==='save')saveCup().then(async n=>{await savePicks();if(n){note=[n,note===n?'':note].filter(Boolean).join(' ');message()}});
+  else if(b.id==='cupsave')saveCup();
   else if(b.dataset.save)savePicks(b.dataset.save);
   else if(b.dataset.win){put(g,{w:b.dataset.win});for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
   else if(b.dataset.step){const i=$(g+'-m'),v=Math.min(99,Math.max(1,(int(half(i.value),1,99)||0)+Number(b.dataset.step)));i.value=v;put(g,{m:v})}
@@ -570,7 +649,9 @@ $('view').addEventListener('click',e=>{
 $('view').addEventListener('submit',async e=>{e.preventDefault();const pin=half($('pin').value),btn=e.target.querySelector('button');
   if(pin.length!==4){note='数字を4けた入れてください。';message();return}
   btn.disabled=true;try{await login(e.target.dataset.w,pin)}catch{note=NET;message()}btn.disabled=false});
-$('view').addEventListener('input',e=>{const el=e.target,[id,f]=el.id.split('-');
+$('view').addEventListener('input',e=>{const el=e.target;
+  if(el.id==='cupc'||el.id==='cupr'){cup.draft=cleanCup({...cup.draft,[el.id[3]]:el.value});keep('bp-cup-'+me.who,cup.draft);status();return}
+  const [id,f]=el.id.split('-');
   if(el.tagName==='SELECT'){const o=$(el.id+'-x');o.hidden=el.value[0]!=='*';if(!o.hidden)o.focus()}
   if(id==='pin'||id[0]==='r')return;
   put(id,f==='s'?{s:readPick(id+'-s'),f:$(id+'-s').value==='*f'?1:0}:{[f]:half(el.value)})});
