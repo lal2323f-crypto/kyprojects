@@ -322,16 +322,18 @@ const NOW={'.sv':'timestamp'};
 async function clock(){const a=Date.now(),t=(await api('clock','PUT',{ts:NOW})).ts;skew=t-(a+Date.now())/2}
 let synced=false; // 一度も読み込めていないうちは「未保存」と決めつけない
 const unfold=new Set(); // 保存済みでも開いている試合
-let forms={}; // 試合日 → {asof, t:{チーム:[連勝(負は連敗),直近5の勝,敗,勝,敗,'東'か'西',地区の順位]}}
+let got={}; // 保存先にある結果の全部。画面に出してよくなった分だけ res に移す
+// 結果は先に入れておき、最後の試合の開始から3時間後（autoAt）に、その日の分をまとめて出す
+function release(){for(const g of GAMES)if(got[g.id]&&now()>=autoAt(g.day))res[g.id]=got[g.id]}
+let forms={}; // 試合日 → {asof, t:{チーム:[連勝(負は連敗),直近5の勝,敗,勝,敗,'東'か'西',地区の順位,直近5試合の並び(古い順 例WLWWW)]}}
 let recs={}; // 自分の保存済みの記録そのもの
 async function sync(){ // 相手の予想は、開始時刻を過ぎるまで画面に渡さない
   await clock();
   const d=await api('')||{},pick=(g,w)=>{const x=d[`p_${g.id}_${w}`];return x&&x.ts<Date.parse(g.at)?parse(x.v,cleanPick):null}; // 締切後の保存は無効
   named=Object.fromEntries(IDS.map(w=>[w,d['key_'+w]?.k]).filter(x=>typeof x[1]==='string'));
   forms={};for(const k of Object.keys(d))if(/^f_\d{4}-\d\d-\d\d$/.test(k)){const f=parse(d[k]?.v,f=>f&&/^\d{4}-\d\d-\d\d$/.test(f.asof)&&f.t&&typeof f.t==='object'?f:null);if(f)forms[k.slice(2)]=f}
-  res={};
+  got={};res={};for(const g of GAMES){const v=parse(d['r_'+g.id]?.v,cleanRes);if(v)got[g.id]=v}release();
   for(const g of GAMES){
-    const v=parse(d['r_'+g.id]?.v,cleanRes);if(v)res[g.id]=v;
     done[g.id]=Object.fromEntries(IDS.map(w=>[w,!!pick(g,w)]));
     if(started(g))open[g.id]=Object.fromEntries(IDS.map(w=>[w,pick(g,w)]));
     const m=me&&pick(g,me.who),clean=same(draft[g.id],saved[g.id]);
@@ -370,7 +372,23 @@ function score(p,r,b={h:100,a:100}){ // b=勝者を当てたときの点数（wi
 // 採点は、その日の全試合の結果がそろってから
 // 連勝・連敗ボーナス（2027-01-02 から・レギュラーシーズンだけ）。10連敗以上のチームの勝ち、10連勝以上のチームに勝つ予想は、
 // 勝者の100点の代わりに 10〜14で200点、15〜19で300点…。両方に当てはまるときだけ足す。連勝・連敗はその日の試合前の数
-const exact=d=>{const f=forms[d];return f&&f.asof<d&&Object.keys(DAYS).every(x=>x>=d||x<=f.asof||of(x).every(g=>g.cup))?f:null};
+const exact=d=>{const f=formOf(d);return f&&f.asof<d&&leagueDays(d).every(x=>x<=f.asof)?f:null};
+const leagueDays=d=>Object.keys(DAYS).filter(x=>x<d&&!of(x).every(g=>g.cup)); // DAYS には、その間のリーグ戦を全部入れておくこと（抜けると計算が合わない）
+// d の試合前の連勝・順位など。公式の順位表（f_）のあとに終わった日は、アプリの結果から計算して足す。公式の分が入ればそちらを使う
+function formOf(d){
+  const k=Object.keys(forms).filter(k=>k<=d).sort().pop();if(!k)return;let f=forms[k];
+  for(const x of leagueDays(d))if(x>f.asof){if(!dayDone(x))break;const n=nextForm(f,x);if(!n)break;f=n}
+  return f;
+}
+function nextForm(f,x){
+  const t=JSON.parse(JSON.stringify(f.t));
+  for(const g of of(x))for(const [n,win] of [[g.h,res[g.id].h>res[g.id].a],[g.a,res[g.id].a>res[g.id].h]]){
+    const v=t[n];if(!Array.isArray(v)||!/^[WL]{5}$/.test(v[7])||![0,3,4,6].every(i=>Number.isInteger(v[i])))return null;
+    v[0]=win?Math.max(0,v[0])+1:Math.min(0,v[0])-1;v[win?3:4]++;v[7]=v[7].slice(1)+(win?'W':'L');v[1]=v[7].split('W').length-1;v[2]=5-v[1];
+  }
+  for(const a of '東西')Object.values(t).filter(v=>v[5]===a).sort((p,q)=>q[3]/(q[3]+q[4])-p[3]/(p[3]+p[4])||p[6]-q[6]).forEach((v,i)=>v[6]=i+1); // 勝率の順。同じなら前の順位の順
+  return {asof:x,t,calc:1};
+}
 const useBonus=g=>g.day>='2027-01-02'&&!g.cup;
 const runs=(g,w)=>{const f=useBonus(g)&&exact(g.day),n=t=>{const v=f&&f.t[t];return Array.isArray(v)&&Number.isInteger(v[0])?v[0]:0},me=n(w==='h'?g.h:g.a),op=n(w==='h'?g.a:g.h);return [me<=-10?-me:0,op>=10?op:0]};
 // 応援チームの負けを予想して、そのチームが勝ったら-300点（2027-01-02 から・レギュラーシーズンだけ・本人だけ）
@@ -380,8 +398,8 @@ const winPts=(g,who)=>{const o=Object.fromEntries(['h','a'].map(w=>[w,runs(g,w).
 const favNote=g=>IDS.map((w,i)=>favOf(g,w)?`<p class="bonus fav"><b><span class="c${i}">${WHO[w]}</span>は注意：−300点</b><span>${FAV[w]}の負けを予想して${FAV[w]}が勝ったら</span></p>`:'').join('');
 const bonus=g=>['h','a'].map(w=>{const [l,o]=runs(g,w);return l||o?`<p class="bonus"><b>${w==='h'?g.h:g.a}の勝ちを当てたら${winPts(g)[w]}点</b><span>${[l&&`${w==='h'?g.h:g.a}が${l}連敗中`,o&&`相手の${w==='h'?g.a:g.h}が${o}連勝中`].filter(Boolean).join('・')}</span></p>`:''}).join('')+favNote(g);
 const of=d=>GAMES.filter(g=>g.day===d),has=d=>of(d).filter(g=>started(g)&&res[g.id]).length,dayDone=d=>has(d)===of(d).length;
-// 自動確認（results.py）は最後の試合の開始から3時間後。10分たってもそろわなければ手入力をお願いする
-const autoAt=d=>Math.max(...of(d).map(g=>Date.parse(g.at)))+108e5,needHand=d=>!dayDone(d)&&now()>=autoAt(d)+6e5;
+// 採点を出すのは最後の試合の開始から3時間後。それまでにそろわなければ、その旨と手入力欄を出す
+const autoAt=d=>Math.max(...of(d).map(g=>Date.parse(g.at)))+108e5,needHand=d=>!dayDone(d)&&now()>=autoAt(d);
 const hm=t=>new Date(t+9*36e5).toISOString().slice(11,16);
 const plays=(w,list)=>list.reduce((t,g)=>t+(dayDone(g.day)?score(open[g.id]?.[w],res[g.id],winPts(g,w)).sum:0),0); // 試合ごとの予想の点数だけ
 // 最大得点者を1人も当てられなければ-100点。1人ずつ判定し、予想していない試合は外れと同じ。点数は組の最後の日に引く
@@ -408,8 +426,6 @@ const readPick=id=>$(id).value[0]==='*'?$(id+'-x').value.trim():$(id).value;
 const row=(id,label,body)=>`<div class="row"><label for="${id}">${label}</label>${body}</div>`;
 const num=(id,v,hint)=>`<input class="num" id="${id}" type="text" inputmode="numeric" maxlength="3" value="${v??''}" placeholder="${hint}">`;
 const head=(g,t)=>`<div class="meta"><span><b>${g.time}</b> 開始</span><span>${t}・${g.place}</span></div>`;
-// 連勝・連敗。その試合日の分がまだなければ、いちばん新しい分を出す
-const formOf=d=>forms[Object.keys(forms).filter(k=>k<=d).sort().pop()];
 const rank=f=>/^[東西]$/.test(f[5])&&[3,4,6].every(i=>Number.isInteger(f[i]))?`<span class="rank">${f[5]}${f[6]}位 <span>${f[3]}-${f[4]}</span></span>`:''; // 地区の順位と勝-敗
 const streak=(g,t)=>{const f=g.cup?null:formOf(g.day)?.t[t];if(!Array.isArray(f)||!f.slice(0,3).every(Number.isInteger)||!f[0])return '';const n=Math.abs(f[0]);
   return `${rank(f)}<span class="form"><em class="${f[0]>0?'up':'dn'}">${n>1?n+'連':'1'}${f[0]>0?'勝':'敗'}</em><i>直近5試合</i> <i>${f[1]}勝${f[2]}敗</i></span>`};
@@ -449,7 +465,7 @@ const savedAt=id=>savedTime(recs[id]?.ts),savedTime=t=>{if(!t)return '';const d=
 const settled=g=>full(saved[g.id])&&same(draft[g.id],saved[g.id])&&room(g,kind(saved[g.id]));
 const brief=g=>{const p=saved[g.id];return p?`<span class="line"><b>${g.time}</b>${logo(g.h)}<span>${g.h} vs ${g.a}</span>${logo(g.a)}<i>直す</i></span><span class="what">${team(g,p.w)}の勝ち・${p.m}点差・${esc(p.s)} ${p.p}点</span><span class="state done">保存済み（${savedAt(g.id)}）</span><span class="shut">閉じる</span>`:''};
 const late=()=>shown().some(useBonus)&&!exact(day)?'<p class="note" style="margin:10px 4px 0">この日の連勝・連敗ボーナスは、前の試合日の結果が出てから決まります。</p>':'';
-const asof=()=>{const f=shown().every(g=>g.cup)?null:formOf(day);return late()+(f?`<p class="note" style="margin:10px 4px 0">${Object.values(f.t).some(v=>v?.[6])?'順位・勝敗・':''}連勝・連敗は${label(f.asof)}の全試合が終わった時点です。</p>`:'')};
+const asof=()=>{const f=shown().every(g=>g.cup)?null:formOf(day);return late()+(f?`<p class="note" style="margin:10px 4px 0">${Object.values(f.t).some(v=>v?.[6])?'順位・勝敗・':''}連勝・連敗は${label(f.asof)}の全試合が終わった時点です。${f.calc?'アプリの結果から計算しています（公式の順位表で確認する前）。':''}</p>`:'')};
 const mine=()=>'<div class="count" id="count" role="status"></div>'+rule()+asof()+cupForm()+shown().map(g=>started(g)?`<section>${head(g,'締め切りました')}${vs(g)}${show(g,saved[g.id])}${saved[g.id]?`<p class="state done">保存済み（${savedAt(g.id)}）</p>`:''}</section>`:form(g)).join('')+(shown().every(g=>started(g)||!known(g))?'':'<div class="bar"><button class="main" id="save">まとめて保存</button><p class="state" id="savest" role="status" style="margin-top:6px"></p></div>');
 const theirs=w=>cupOne(w)+shown().map(g=>`<section>${head(g,started(g)?'締め切りました':'開始までひみつ')}${vs(g)}${started(g)?(open[g.id]?show(g,open[g.id][w]):'<p>読み込んでいます。</p>'):`<p>${!known(g)?'対戦相手が決まるのを待っています。':(done[g.id]?.[w]?'保存済みです。':'まだ保存していません。')+g.time+'に見られます。'}</p>`}</section>`).join('');
 function detail(){ // 1日の点数の内わけ
@@ -458,8 +474,8 @@ function detail(){ // 1日の点数の内わけ
 }
 function check(){
   return (dayDone(day)?`<section><h2>${label(day)}の採点</h2><table class="rec"><thead><tr>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody><tr>${IDS.map(w=>`<td>${pts(total(w,shown()))}</td>`).join('')}</tr></tbody></table>${late()}${detail()}<button id="pdf" style="margin-top:12px">${label(day)}をPDFで見る</button><p class="state" id="pdfst" role="status" hidden></p></section>`
-    :needHand(day)?`<section><div class="msg" style="margin:0"><b>結果を手入力してください</b><br>自動でそろわなかった試合：${shown().filter(g=>!res[g.id]).map(g=>`${g.h} vs ${g.a}`).join('、')}<br>入れ終わると、まとめて採点します。</div></section>`
-    :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b><br>結果は${hm(autoAt(day))}ごろに自動で確認します。</p></section>`)+(started(CUP1)&&[CUP1.day,CUPF.day].includes(day)?cupShow():'')+shown().map(g=>{
+    :needHand(day)?`<section><div class="msg" style="margin:0"><b>まだ採点できません</b><br>延長などで、結果がまだそろっていない試合があります：${shown().filter(g=>!res[g.id]).map(g=>`${g.h} vs ${g.a}`).join('、')}<br>そろったら、自動で採点します。<br>お急ぎのときは、下の「結果を手入力する」から入れてください。</div></section>`
+    :`<section><p style="margin:0">${label(day)}の採点は<b>${hm(autoAt(day))}</b>に出ます。<br>開いたままなら、自動で切り替わります。</p></section>`)+(started(CUP1)&&[CUP1.day,CUPF.day].includes(day)?cupShow():'')+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
     const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map((p,i)=>score(p,ok?r:null,winPts(g,IDS[i]))),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
@@ -551,7 +567,7 @@ let drawn='';
 // 予想のページでは、次の試合日の最初の試合の1時間前になったら前の日を隠す（記録は消さない。答え合わせには残る）
 const gone=d=>{const n=Object.keys(DAYS).find(x=>x>d);return !!n&&now()>=Math.min(...of(n).map(g=>Date.parse(g.at)))-36e5};
 const tabDays=()=>Object.keys(DAYS).filter(d=>!IDS.includes(tab)||!gone(d));
-const lockState=()=>GAMES.map(started).join()+GAMES.map(known).join()+Object.keys(DAYS).map(gone).join()+Object.keys(DAYS).map(needHand).join();
+const lockState=()=>GAMES.map(started).join()+GAMES.map(known).join()+Object.keys(DAYS).map(gone).join()+Object.keys(DAYS).map(d=>now()>=autoAt(d)).join()+Object.keys(DAYS).map(needHand).join();
 function message(){$('msg').textContent=note}
 const left2=(t,m=Math.max(1,Math.ceil(t/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60))=>d?`${d}日${h?h+'時間':''}`:h?`${h}時間${m%60?m%60+'分':''}`:m+'分';
 function marks(){ // 次の締切と、日付タブの「あと何試合」
@@ -635,7 +651,7 @@ async function saveRes(id,btn){
   const zs=[...document.querySelectorAll(`[data-z="${k}"]`)],all=zs.map(x=>norm(x.value)); // 予想に関係しない選手の記録は残す
   r.z=[...(res[id]?.z||[]).filter(x=>!all.includes(norm(x))),...zs.filter(x=>x.checked).map(x=>x.value)];
   const t=JSON.stringify(r);btn.disabled=true;
-  try{await api('r_'+id,'PUT',{v:t,by:me.who,ts:NOW});res[id]=r;draw()}catch{$(k+'-e').textContent=NET;btn.disabled=false}
+  try{await api('r_'+id,'PUT',{v:t,by:me.who,ts:NOW});got[id]=res[id]=r;draw()}catch{$(k+'-e').textContent=NET;btn.disabled=false}
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;draw();scrollTo(0,0);refresh(true)});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;day=b.dataset.day;draw();scrollTo(0,0)});
@@ -674,7 +690,7 @@ $('reload').addEventListener('click',async()=>{const b=$('reload'),t=b.querySele
   b.disabled=false;b.classList.remove('spin');t.textContent='更新'});
 const back=()=>{let v=null;try{v=JSON.parse(sessionStorage.getItem('bp-view'));sessionStorage.removeItem('bp-view')}catch{}if(!v||!me)return null;
   if([...IDS,'check','record'].includes(v.tab))tab=v.tab;if(DAYS[v.day])day=v.day;return Number(v.y)||0};
-const tick=()=>{marks();if(me&&drawn!==lockState()&&!document.querySelector('details[id][open]')){draw();refresh(true)}};
+const tick=()=>{release();marks();if(me&&drawn!==lockState()&&!document.querySelector('details[id][open]')){draw();refresh(true)}};
 {if(me)enter(me);$('view').innerHTML='<section><p>読み込んでいます。</p></section>';const y=back();refresh().then(()=>{if(y)scrollTo(0,y)});
   setInterval(tick,1000);setInterval(()=>document.hidden||refresh(true),20000);document.addEventListener('visibilitychange',()=>document.hidden||refresh(true))}
 }

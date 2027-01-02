@@ -1,4 +1,5 @@
-"""公式サイトの結果をアプリへ入れる。 python3 -I results.py 2027-01-01 [--write]   既にある結果は上書きしない"""
+"""公式サイトの結果をアプリへ入れる。 python3 -I results.py 2027-01-01 [--write]
+手入力の結果は上書きしない。自動で入れた結果は、公式の記録が直っていれば --write で直す"""
 import re,sys,json,html,urllib.request,time
 DB='https://quiz-as-20efb-default-rtdb.asia-southeast1.firebasedatabase.app/results/bpremier'
 day=sys.argv[1];write='--write' in sys.argv;y,m,d=map(int,day.split('-'))
@@ -30,7 +31,10 @@ for k in keys:
     print('   出場して0点：','、'.join(z) or 'なし')
     if not gid:continue
     old=have.get('r_'+gid)
-    if old:print('   既に結果あり',old['v'],'by',old.get('by'),'一致' if (lambda o:{k:sorted(o[k]) if k=='s' else o[k] for k in rec})(json.loads(old['v']))=={**rec,'s':sorted(ps)} else '!! 違う');continue
+    if old:
+        fix=old.get('by')=='auto' and {**json.loads(old['v']),'s':sorted(json.loads(old['v'])['s']),'z':sorted(json.loads(old['v']).get('z') or [])}!={**rec,'s':sorted(ps),'z':sorted(z)};print('   既に結果あり',old['v'],'by',old.get('by'),'一致' if (lambda o:{k:sorted(o[k]) if k=='s' else o[k] for k in rec})(json.loads(old['v']))=={**rec,'s':sorted(ps)} else '!! 違う')
+        if not fix:continue
+        print('   公式の記録が変わった。--write で直す')
     if write and len(ps)<=5:
         q=urllib.request.Request(DB+f'/r_{gid}.json',method='PUT',headers={'Content-Type':'application/json'},data=json.dumps({'v':json.dumps({**rec,'z':z},ensure_ascii=False),'by':'auto','ts':{'.sv':'timestamp'}}).encode());urllib.request.urlopen(q,timeout=20).read();print('   アプリに入れた')
 for k in set(games)-seen:print('!! 公式に見つからない',k)
