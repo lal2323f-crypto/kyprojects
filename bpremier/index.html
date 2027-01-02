@@ -46,6 +46,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 .form{display:block;margin-top:6px;font-size:12px;font-weight:400;line-height:1.5;color:var(--sub)}.form i{font-style:normal;display:inline-block}
 .form em{display:table;margin:0 auto 3px;padding:1px 10px;border-radius:99px;font-style:normal;font-size:14px;font-weight:700}.form .up{background:#dcf1e6;color:var(--ok)}.form .dn{background:#e4e7ef;color:#3c4564}
 .bonus{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:#fff1d6;color:#5b3a00;font-size:15px;line-height:1.5;text-align:center}.bonus span{display:block;font-size:13px}
+.fav{background:#fbe2df;color:#5f1712}.fav b span{display:inline;font-size:inherit}.fav .c0{color:#1a4fae}.fav .c1{color:#8f3f00}
 /* 対戦カード（見るだけ） */
 .card{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;font-size:18px;line-height:1.25;margin:0 0 14px}
 .card .mid{font:700 17px/1 var(--num);color:var(--sub);padding:0 4px}
@@ -307,6 +308,7 @@ function score(p,r,b={h:100,a:100}){ // b=勝者を当てたときの点数（wi
   if(p.w===(r.h>r.a?'h':'a')){ // 得点差は勝者が当たったときだけ。予想が20点差以上なら、予想の十の位を掛ける
     o.w=b[p.w];const x=p.m>=20?Math.floor(p.m/10):1;
     if(p.m)o.m=(p.m===gap?100:near(p.m,gap)?10:0)*x}
+  else if(b.miss)o.w=b.miss[p.w]||0;
   if(p.s&&r.s.some(x=>norm(x)===norm(p.s))){ // その点数は最大得点者が当たったときだけ。同点ならだれでも当たり
     o.s=30;if(p.p)o.p=p.p===r.p?100:near(p.p,r.p)?10:0}
   else if(p.s&&(r.z||[]).some(x=>norm(x)===norm(p.s)))o.z=-100; // 出場0分・ロスター外は r.z に入らないので対象外
@@ -318,13 +320,17 @@ function score(p,r,b={h:100,a:100}){ // b=勝者を当てたときの点数（wi
 const exact=d=>{const f=forms[d];return f&&f.asof<d&&Object.keys(DAYS).every(x=>x>=d||x<=f.asof)?f:null};
 const useBonus=g=>g.day>='2027-01-02'&&!g.cup;
 const runs=(g,w)=>{const f=useBonus(g)&&exact(g.day),n=t=>{const v=f&&f.t[t];return Array.isArray(v)&&Number.isInteger(v[0])?v[0]:0},me=n(w==='h'?g.h:g.a),op=n(w==='h'?g.a:g.h);return [me<=-10?-me:0,op>=10?op:0]};
-const winPts=g=>Object.fromEntries(['h','a'].map(w=>[w,runs(g,w).reduce((t,n)=>t+Math.floor(n/5)*100,0)||100]));
-const bonus=g=>['h','a'].map(w=>{const [l,o]=runs(g,w);return l||o?`<p class="bonus"><b>${w==='h'?g.h:g.a}の勝ちを当てたら${winPts(g)[w]}点</b><span>${[l&&`${w==='h'?g.h:g.a}が${l}連敗中`,o&&`相手の${w==='h'?g.a:g.h}が${o}連勝中`].filter(Boolean).join('・')}</span></p>`:''}).join('');
+// 応援チームの負けを予想して、そのチームが勝ったら-300点（2027-01-02 から・レギュラーシーズンだけ・本人だけ）
+const FAV={yoshihiro:'茨城',kyohei:'千葉J'};
+const favOf=(g,who)=>useBonus(g)&&FAV[who]?(g.h===FAV[who]?'h':g.a===FAV[who]?'a':''):'';
+const winPts=(g,who)=>{const o=Object.fromEntries(['h','a'].map(w=>[w,runs(g,w).reduce((t,n)=>t+Math.floor(n/5)*100,0)||100])),f=favOf(g,who);if(f)o.miss={[f==='h'?'a':'h']:-300};return o};
+const favNote=g=>IDS.map((w,i)=>favOf(g,w)?`<p class="bonus fav"><b><span class="c${i}">${WHO[w]}</span>は注意：−300点</b><span>${FAV[w]}の負けを予想して${FAV[w]}が勝ったら</span></p>`:'').join('');
+const bonus=g=>['h','a'].map(w=>{const [l,o]=runs(g,w);return l||o?`<p class="bonus"><b>${w==='h'?g.h:g.a}の勝ちを当てたら${winPts(g)[w]}点</b><span>${[l&&`${w==='h'?g.h:g.a}が${l}連敗中`,o&&`相手の${w==='h'?g.a:g.h}が${o}連勝中`].filter(Boolean).join('・')}</span></p>`:''}).join('')+favNote(g);
 const of=d=>GAMES.filter(g=>g.day===d),has=d=>of(d).filter(g=>started(g)&&res[g.id]).length,dayDone=d=>has(d)===of(d).length;
 // 自動確認（results.py）は最後の試合の開始から3時間後。10分たってもそろわなければ手入力をお願いする
 const autoAt=d=>Math.max(...of(d).map(g=>Date.parse(g.at)))+108e5,needHand=d=>!dayDone(d)&&now()>=autoAt(d)+6e5;
 const hm=t=>new Date(t+9*36e5).toISOString().slice(11,16);
-const plays=(w,list)=>list.reduce((t,g)=>t+(dayDone(g.day)?score(open[g.id]?.[w],res[g.id],winPts(g)).sum:0),0); // 試合ごとの予想の点数だけ
+const plays=(w,list)=>list.reduce((t,g)=>t+(dayDone(g.day)?score(open[g.id]?.[w],res[g.id],winPts(g,w)).sum:0),0); // 試合ごとの予想の点数だけ
 // 最大得点者を1人も当てられなければ-100点。1人ずつ判定し、予想していない試合は外れと同じ。点数は組の最後の日に引く
 const SETS=[{n:'GAME1',days:['2027-01-01','2027-01-02']},{n:'GAME2',days:['2027-01-03']}];
 const hits=(w,list)=>list.filter(g=>dayDone(g.day)&&score(open[g.id]?.[w],res[g.id]).s>0).length;
@@ -381,9 +387,9 @@ function check(){
     :needHand(day)?`<section><div class="msg" style="margin:0"><b>結果を手入力してください</b><br>自動でそろわなかった試合：${shown().filter(g=>!res[g.id]).map(g=>`${g.h} vs ${g.a}`).join('、')}<br>入れ終わると、まとめて採点します。</div></section>`
     :`<section><p style="margin:0">${label(day)}の全試合の結果がそろうと、まとめて採点します。<b>いま${has(day)}/${shown().length}試合</b><br>結果は${hm(autoAt(day))}ごろに自動で確認します。</p></section>`)+shown().map(g=>{
     if(!started(g))return `<section>${head(g,'試合前')}${vs(g)}<p>試合が始まると、2人の予想が並びます。</p></section>`;
-    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map(p=>score(p,ok?r:null,winPts(g))),k='r'+g.id;
+    const r=res[g.id],ps=IDS.map(w=>open[g.id]?.[w]||cleanPick()),ok=dayDone(day),pt=ps.map((p,i)=>score(p,ok?r:null,winPts(g,IDS[i]))),k='r'+g.id;
     const rows=[['勝者','w',p=>team(g,p.w),r&&team(g,r.h>r.a?'h':'a')],['得点差','m',p=>p.m??'−',r&&Math.abs(r.h-r.a)],['最大得点者','s',p=>p.s||'−',r&&r.s.join('、')],['その点数','p',p=>p.p??'−',r&&r.p]];
-    return `<section>${head(g,'締め切りました')}${vs(g,r)}<table><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]?'hit':''}">${esc(t(p))}${pt[i][f]?` <span class="pt">+${pt[i][f]}点</span>`:''}${f==='s'&&pt[i].z?' <span class="pt bad">−100点</span>':''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${x.sum}点</td>`).join('')}<td></td></tr>`:''}</tbody></table>${r||needHand(g.day)?`
+    return `<section>${head(g,'締め切りました')}${vs(g,r)}<table><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}${r?'<th>結果</th>':''}</tr></thead><tbody>${rows.map(([l,f,t,v])=>`<tr><th>${l}</th>${ps.map((p,i)=>`<td class="${pt[i][f]>0?'hit':''}">${esc(t(p))}${pt[i][f]?` <span class="pt${pt[i][f]<0?' bad':''}">${pt[i][f]>0?'+':''}${pts(pt[i][f])}</span>`:''}${f==='s'&&pt[i].z?' <span class="pt bad">−100点</span>':''}</td>`).join('')}${r?`<td>${esc(v)}</td>`:''}</tr>`).join('')}${ok?`<tr class="sum"><th>合計</th>${pt.map(x=>`<td>${pts(x.sum)}</td>`).join('')}<td></td></tr>`:''}</tbody></table>${r||needHand(g.day)?`
     <details id="${k}"><summary>${r?'結果を直す':'結果を手入力する'}</summary>${row(k+'-h',g.h+'の得点',num(k+'-h',r?.h,'合計点'))}${row(k+'-a',g.a+'の得点',num(k+'-a',r?.a,'合計点'))}
     ${row(k+'-s','最大得点者',picker(g,k+'-s',r?.s[0]||'','選手をえらぶ'))}${row(k+'-s2','同点の選手',picker(g,k+'-s2',r?.s[1]||'','いない'))}${row(k+'-p','その点数',num(k+'-p',r?.p,'何点取ったか'))}
     ${ps.some(p=>p.s)?`<p style="margin:12px 0 4px">試合に出て0点だった選手に印を付けてください（−100点）。出場なしの選手には付けません。</p>${[...new Set(ps.map(p=>p.s).filter(Boolean))].map(s=>`<label style="display:block;padding:8px 0"><input type="checkbox" data-z="${k}" value="${esc(s)}" style="width:22px;height:22px;vertical-align:middle"${r?.z.some(x=>norm(x)===norm(s))?' checked':''}> ${esc(s)}は出場して0点</label>`).join('')}`:''}
@@ -418,7 +424,7 @@ function pdfPages(d){
     // 右：2人の予想と結果
     const x0=X+L+8,cx=cols.map((_,i)=>x0+cols.slice(0,i).reduce((a,b)=>a+b[1],0)),rw=cols.reduce((a,b)=>a+b[1],0)-12;
     cols.forEach(([t,w],i)=>text(t,cx[i],y+13,w-4,{size:12,color:SUB,align:i?'center':'left'}));
-    IDS.forEach((w,i)=>{const p=open[g.id]?.[w],q=score(p,ok?r:null,winPts(g)),yy=y+25+i*41;box(x0,yy,rw,39,7,TINT[i]);text(WHO[w],cx[0]+8,yy+19,62,{size:13,bold:true,color:COL[i]});
+    IDS.forEach((w,i)=>{const p=open[g.id]?.[w],q=score(p,ok?r:null,winPts(g,w)),yy=y+25+i*41;box(x0,yy,rw,39,7,TINT[i]);text(WHO[w],cx[0]+8,yy+19,62,{size:13,bold:true,color:COL[i]});
       if(!p||!p.w){text('予想なし',cx[1]+12,yy+19,200,{color:SUB})}
       else [[team(g,p.w),q.w],[p.m?p.m+'点差':'−',q.m],[p.s||'−',q.s||q.z],[p.p?p.p+'点':'−',q.p]].forEach(([t,v],k)=>{const a=cx[k+1],b=cols[k+1][1]-4;text(t,a,yy+(v?11:20),b,{size:15,bold:!!v,align:'center',color:v>0?OK:v<0?NG:INK});
         if(v){const s=(v>0?'+':'−')+Math.abs(v)+'点';box(a+b/2-27,yy+21,54,16,8,v>0?'#d3eddf':'#fbdcd8');text(s,a,yy+29.5,b,{size:12,bold:true,align:'center',color:v>0?OK:NG})}});
@@ -452,7 +458,7 @@ function record(){ // 成績：トータルと月ごと
   const line=(n,list,all)=>{const t=IDS.map(w=>total(w,list)+(all?BASE[w]:0)),top=Math.max(...t);return `<tr><th>${n}<br><small>${all?'月末に反映':list.filter(g=>dayDone(g.day)).length+'試合分'}</small></th>${t.map(x=>`<td class="${t[0]!==t[1]&&x===top?'hit':''}">${pts(x)}</td>`).join('')}</tr>`};
   const months=[...new Set(GAMES.map(g=>g.day.slice(0,7)))];
   return `<section><h2>成績</h2><table class="rec wide"><thead><tr><th></th>${IDS.map((w,i)=>`<th class="c${i}">${WHO[w]}</th>`).join('')}</tr></thead><tbody>${line('トータル',GAMES.filter(g=>CLOSED.includes(g.day.slice(0,7))),true)}${months.map(m=>line(Number(m.slice(0,4))+'年'+Number(m.slice(5))+'月',GAMES.filter(g=>g.day.startsWith(m)))).join('')}</tbody></table><p class="note" style="margin:10px 0 0">月の点数は、全試合の結果がそろった日から足していきます。トータルには、その月が全部終わってから反映します。</p></section>
-  <section><h2>採点のルール</h2><h3>全試合共通</h3><ul><li>勝者：100点（連勝・連敗ボーナスの試合は下のとおり）</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li></ul><h3>レギュラーシーズンだけ（1/2から）</h3><ul><li>10連敗以上のチームの勝ち、または10連勝以上のチームに勝つ予想が当たったら、勝者の点数が100点の代わりに200点。15以上は300点、20以上は400点と、5つごとに100点上がる</li><li>10連敗以上のチームが10連勝以上のチームに勝つ予想が当たったら、両方の点数を足す</li><li>連勝・連敗は、その試合が始まる前の数。天皇杯とプレーオフは対象外</li></ul><h3>1/1〜1/3のルール</h3><ul><li>GAME1（1/1・1/2）、GAME2（1/3）のそれぞれ13試合で、最大得点者を1人も当てられなければ：−100点（1人ずつ判定。予想していない試合は外れと同じ）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
+  <section><h2>採点のルール</h2><h3>全試合共通</h3><ul><li>勝者：100点（連勝・連敗ボーナスの試合は下のとおり）</li><li>得点差（勝者が当たったときだけ）：ピタリ100点、±1〜3点は10点。20点差以上の予想なら十の位を掛ける</li><li>最大得点者：30点（同点ならだれでも当たり）</li><li>その点数（最大得点者が当たったときだけ）：ピタリ100点、±1〜3点は10点</li><li>選んだ最大得点者が試合に出て0点：−100点（出場なし・ロスター外は対象外）</li></ul><h3>レギュラーシーズンだけ（1/2から）</h3><ul><li>10連敗以上のチームの勝ち、または10連勝以上のチームに勝つ予想が当たったら、勝者の点数が100点の代わりに200点。15以上は300点、20以上は400点と、5つごとに100点上がる</li><li>10連敗以上のチームが10連勝以上のチームに勝つ予想が当たったら、両方の点数を足す</li><li>連勝・連敗は、その試合が始まる前の数。天皇杯とプレーオフは対象外</li><li>きょうへいが千葉ジェッツの負けを予想して、千葉ジェッツが勝ったら：−300点</li><li>よしひろが茨城ロボッツの負けを予想して、茨城ロボッツが勝ったら：−300点</li></ul><h3>1/1〜1/3のルール</h3><ul><li>GAME1（1/1・1/2）、GAME2（1/3）のそれぞれ13試合で、最大得点者を1人も当てられなければ：−100点（1人ずつ判定。予想していない試合は外れと同じ）</li><li>1/1・1/2（GAME1）：最大得点者は日本人選手だけ</li><li>1/3（GAME2）：日本人10人、外国籍・帰化・アジア枠は合わせて3人まで</li></ul></section>`;
 }
 const gate=()=>`<section><h2>あなたはどちらですか？</h2><div class="who">${IDS.map(w=>`<button data-who="${w}">${WHO[w]}</button>`).join('')}</div></section>`;
 function pinForm(w){const neu=!named[w];
