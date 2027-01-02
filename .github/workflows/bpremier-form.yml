@@ -1,0 +1,16 @@
+# B.PREMIER 予想アプリの順位・勝敗・連勝・連敗を、公式の順位表から1時間ごとに入れ直す
+name: bpremier-form
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: bpremier-form
+jobs:
+  form:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I bpremier/form.py --auto --write || echo "::warning::順位表を読めなかった。次の回でもう一度試す"
