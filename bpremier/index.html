@@ -18,6 +18,8 @@ main{padding:0 12px 40px}
 h1{font-size:25px;line-height:1.2;margin:0;letter-spacing:.01em}
 h2{font-size:19px;margin:0 0 12px}
 p{margin:0 0 10px}
+#upd{position:absolute;right:0;top:0;text-align:center}#upd button:disabled{background:#2a2e3a;border-color:#ffffff66;color:#fff}#upd button{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:44px;padding:6px 14px;border-color:#ffffff66;background:#2a2e3a;color:#fff;font-size:15px;white-space:nowrap}
+#upd small{display:table;margin:3px auto 0!important;padding:0 5px;background:var(--ink);min-height:18px;margin-top:3px;font-size:12px;line-height:18px;color:#c9ccd6}#upd .spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#upd .spin svg{animation:none}}
 header p{margin:2px 0 0;font-size:14px;color:#c9ccd6}
 section{background:var(--card);border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 1px 2px #14161d14,0 6px 16px -10px #14161d40}
 section>:last-child{margin-bottom:0}
@@ -124,7 +126,7 @@ input[type=checkbox]{min-height:0;padding:0;accent-color:var(--hot)}
 </style>
 </head>
 <body>
-<header><div><h1>B.PREMIER 予想</h1><p>2026-27シーズン</p><p id="next" hidden></p></div></header>
+<header><div><h1>B.PREMIER 予想</h1><p>2026-27シーズン</p><p id="next" hidden></p><div id="upd"><button id="reload"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg><span>更新</span></button><small id="at"></small></div></div></header>
 <div id="top" hidden><nav id="tabs" role="tablist" aria-label="名前"></nav><div id="days" role="tablist" aria-label="日付"></div></div>
 <main>
 <div class="msg" id="msg" role="status"></div>
@@ -501,7 +503,7 @@ function draw(){
 }
 async function refresh(quiet){
   if(busy)return;
-  try{await sync();if(note===NET)note='';if(me&&named[me.who]!==me.k){me=null;keep('bp-me',null);note='もう一度、名前を選んでください。';draw();return}}catch{if(!quiet)note=NET}
+  try{await sync();$('at').textContent=hm(now())+'時点';if(note===NET)note='';if(me&&named[me.who]!==me.k){me=null;keep('bp-me',null);note='もう一度、名前を選んでください。';draw();return}}catch{if(!quiet)note=NET}
   const a=document.activeElement,typing=a&&$('view').contains(a)&&/INPUT|SELECT/.test(a.tagName);
   // 入力の途中で画面を描き直さない
   if(typing||document.querySelector('details[id][open]')||$('pinf')||(quiet&&me&&tab===me.who&&drawn===lockState())){message();status()}else draw();
@@ -565,8 +567,19 @@ $('view').addEventListener('input',e=>{const el=e.target,[id,f]=el.id.split('-')
   put(id,f==='s'?{s:readPick(id+'-s'),f:$(id+'-s').value==='*f'?1:0}:{[f]:half(el.value)})});
 $('view').addEventListener('change',e=>{if(e.target.classList.contains('num'))e.target.value=half(e.target.value)});
 $('out').addEventListener('click',()=>{me=null;tab='';note='';keep('bp-me',null);draw()});
+// 更新ボタン：アプリの新しい版と、保存先の最新の内容を読み直す。入れかけの予想は端末に残るので消えない
+$('reload').addEventListener('click',async()=>{const b=$('reload'),t=b.querySelector('span'),c=new AbortController(),w=setTimeout(()=>c.abort(),12000);
+  if(busy||b.disabled)return;
+  if([...document.querySelectorAll('details[id][open] input')].some(e=>e.value!==e.defaultValue)&&!confirm('入力中の試合結果は消えます。更新しますか？'))return;
+  b.disabled=true;b.classList.add('spin');t.textContent='更新中';
+  try{const r=await fetch(location.pathname,{cache:'reload',signal:c.signal});if(!r.ok)throw 0;await r.text();
+    try{sessionStorage.setItem('bp-view',JSON.stringify({tab,day,y:scrollY}))}catch{}location.reload();return}
+  catch{note=NET;message();scrollTo(0,0)}finally{clearTimeout(w)}
+  b.disabled=false;b.classList.remove('spin');t.textContent='更新'});
+const back=()=>{let v=null;try{v=JSON.parse(sessionStorage.getItem('bp-view'));sessionStorage.removeItem('bp-view')}catch{}if(!v||!me)return null;
+  if([...IDS,'check','record'].includes(v.tab))tab=v.tab;if(DAYS[v.day])day=v.day;return Number(v.y)||0};
 const tick=()=>{marks();if(me&&drawn!==lockState()&&!document.querySelector('details[id][open]')){draw();refresh(true)}};
-{if(me)enter(me);$('view').innerHTML='<section><p>読み込んでいます。</p></section>';refresh();
+{if(me)enter(me);$('view').innerHTML='<section><p>読み込んでいます。</p></section>';const y=back();refresh().then(()=>{if(y)scrollTo(0,y)});
   setInterval(tick,1000);setInterval(()=>document.hidden||refresh(true),20000);document.addEventListener('visibilitychange',()=>document.hidden||refresh(true))}
 }
 </script>
