@@ -14,3 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -I bpremier/form.py --auto --write || echo "::warning::順位表を読めなかった。次の回でもう一度試す"
+      - run: python3 -I bpremier/info.py --write || echo "::warning::参考データを作れなかった。次の回でもう一度試す"

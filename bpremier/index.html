@@ -47,7 +47,10 @@ button:active:not(:disabled){transform:translateY(1px)}
 .form em{display:table;margin:0 auto 3px;padding:1px 10px;border-radius:99px;font-style:normal;font-size:14px;font-weight:700}.form .up{background:#dcf1e6;color:var(--ok)}.form .dn{background:#e4e7ef;color:#3c4564}
 .bonus{margin:12px 0 0;padding:9px 12px;border-radius:10px;background:#fff1d6;color:#5b3a00;font-size:15px;line-height:1.5;text-align:center}.bonus span{display:block;font-size:13px}
 .fav{background:#fbe2df;color:#5f1712}.fav b span{display:inline;font-size:inherit}.fav .c0{color:#1a4fae}.fav .c1{color:#8f3f00}
-.nologo{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font:700 26px/1 sans-serif;font-style:normal}.line .nologo{font-size:13px}.lead{display:block;margin:0 0 14px;padding:14px;border-radius:12px;background:#f3f4f7;text-align:center}.lead span,.lead small{display:block;font-size:14px;color:var(--sub)}.lead b{display:block;margin:3px 0;font-size:22px;line-height:1.35}.lead i{font-style:normal;border:0}.rank{display:block;margin-top:5px;font:700 15px/1.3 var(--num),sans-serif;color:var(--ink)}.rank span{white-space:nowrap}.logo.crest{position:relative;overflow:hidden;border-radius:4px;background:#fff!important;font-size:0}.crest img{position:absolute;height:auto;max-width:none}.cup{border-top:5px solid #d9a400}
+.nologo{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font:700 26px/1 sans-serif;font-style:normal}.line .nologo{font-size:13px}.data{margin:12px 0 4px;border:1px solid #d5d9e2;border-radius:10px;background:#f7f8fa}.data>summary{padding:12px 14px;font-weight:700;font-size:15px;cursor:pointer}.data>div{padding:0 14px 12px}.data h3{margin:14px 0 6px;font-size:15px}.data h4{margin:10px 0 2px;font-size:14px}.data p{margin:0}.data .sub{font-size:13px;color:var(--sub);line-height:1.5;margin:4px 0}
+.data ul{list-style:none;margin:0;padding:0}.data li{margin:0}.duel{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;font-size:15px}.duel b{font-size:20px}.past li{display:grid;grid-template-columns:84px 1fr;gap:6px;align-items:baseline;padding:5px 0;border-top:1px solid #e3e6ec;font-size:15px}.past small{font-size:13px;color:var(--sub)}
+.cmp{width:100%;border-collapse:collapse;table-layout:fixed}.cmp th,.cmp td{padding:6px 2px;border:0;border-top:1px solid #e3e6ec;font-size:15px;text-align:center;font-weight:400}.cmp td b,.cmp thead th{font-weight:700}.cmp tbody th{text-align:left;color:var(--sub);font-size:14px}.men li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 0;border-top:1px solid #e3e6ec;font-size:15px}.men small{grid-column:1/-1;font-size:13px;color:var(--sub)}.men i{font-style:normal;font-size:12px;color:#3c4564;background:#e4e7ef;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.lead{display:block;margin:0 0 14px;padding:14px;border-radius:12px;background:#f3f4f7;text-align:center}.lead span,.lead small{display:block;font-size:14px;color:var(--sub)}.lead b{display:block;margin:3px 0;font-size:22px;line-height:1.35}.lead i{font-style:normal;border:0}.rank{display:block;margin-top:5px;font:700 15px/1.3 var(--num),sans-serif;color:var(--ink)}.rank span{white-space:nowrap}.logo.crest{position:relative;overflow:hidden;border-radius:4px;background:#fff!important;font-size:0}.crest img{position:absolute;height:auto;max-width:none}.cup{border-top:5px solid #d9a400}
 /* 対戦カード（見るだけ） */
 .card{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;font-size:18px;line-height:1.25;margin:0 0 14px}
 .card .mid{font:700 17px/1 var(--num);color:var(--sub);padding:0 4px}
@@ -332,6 +335,7 @@ async function sync(){ // 相手の予想は、開始時刻を過ぎるまで画
   const d=await api('')||{},pick=(g,w)=>{const x=d[`p_${g.id}_${w}`];return x&&x.ts<Date.parse(g.at)?parse(x.v,cleanPick):null}; // 締切後の保存は無効
   named=Object.fromEntries(IDS.map(w=>[w,d['key_'+w]?.k]).filter(x=>typeof x[1]==='string'));
   forms={};for(const k of Object.keys(d))if(/^f_\d{4}-\d\d-\d\d$/.test(k)){const f=parse(d[k]?.v,f=>f&&/^\d{4}-\d\d-\d\d$/.test(f.asof)&&f.t&&typeof f.t==='object'?f:null);if(f){f.ts=Number(d[k].ts)||0;forms[k.slice(2)]=f}}
+  info=parse(d.info?.v,v=>v&&v.t&&v.g?v:null);
   got={};res={};for(const g of GAMES){const v=parse(d['r_'+g.id]?.v,cleanRes);if(v)got[g.id]=v}release();
   for(const g of GAMES){
     done[g.id]=Object.fromEntries(IDS.map(w=>[w,!!pick(g,w)]));
@@ -450,11 +454,24 @@ async function saveCup(){
     if(r.ts>=Date.parse(CUP1.at)){if(cup.rec)await api(key,'PUT',cup.rec);note='締め切り時刻を過ぎたため、優勝・準優勝の予想は保存できませんでした。'}else{cup.rec=r;cup.saved=c}}catch{note=NET}
   busy=false;message();status();if(note)$('msg').scrollIntoView({block:'center'});return note;
 }
+// 予想の参考データ（info.py が作る）。「データを見る」を押すと開く
+let info=null;const peek=new Set();
+const infoBox=g=>g.cup?'':`<details class="data" data-data="${g.id}"${peek.has(g.id)?' open':''}><summary>データを見る</summary><div>${peek.has(g.id)?infoView(g):''}</div></details>`;
+function infoView(g){
+  const d=info?.g[g.id],H=info?.t[g.h],A=info?.t[g.a];if(!d||!H||!A)return '<p>この試合のデータはまだありません。</p>';
+  const md=x=>{const [y,m,n]=x.split('-').map(Number);return `${y}/${m}/${n}`},wl=x=>`${x[0]}勝${x[1]}敗`,b=(t,on)=>on?`<b>${t}</b>`:t;
+  const past=d.l.map(([x,home,p,q])=>{const L=[g.h,p,p>q],R=[g.a,q,q>p],[l,r]=home?[L,R]:[R,L];return `<li><small>${md(x)}</small><span>${b(l[0],l[2])} ${l[1]}−${r[1]} ${b(r[0],r[2])}</span></li>`}).join('');
+  const men=(t,T)=>`<h4>${t}</h4><ul class="men">${T.p.map(([n,v,c,f,l])=>`<li><span>${esc(n)}${f?' <i>外国籍など</i>':''}</span><b>${v.toFixed(1)}点</b><small>${l.some(x=>x!==null)?'直近5試合：'+l.map(x=>x===null?'休':x).join('・'):'直近5試合は出場なし'}</small></li>`).join('')}</ul>`;
+  return `<h3>直接対決</h3>${d.all[0]+d.all[1]?`<p class="duel"><span>${g.h}</span><b>${d.all[0]}勝 − ${d.all[1]}勝</b><span>${g.a}</span></p><p class="sub">今季 ${d.now.join('−')}　昨季 ${d.last.join('−')}</p><ul class="past">${past}</ul><p class="sub">左がホームです。</p>`:'<p>過去の対戦はありません。</p>'}
+  <h3>チームの成績</h3><table class="cmp"><thead><tr><th></th><th>${g.h}</th><th>${g.a}</th></tr></thead><tbody><tr><th>平均得点</th><td>${H.f.toFixed(1)}</td><td>${A.f.toFixed(1)}</td></tr><tr><th>平均失点</th><td>${H.a.toFixed(1)}</td><td>${A.a.toFixed(1)}</td></tr><tr><th>ホーム</th><td>${b(wl(H.h),1)}</td><td>${wl(A.h)}</td></tr><tr><th>アウェー</th><td>${wl(H.w)}</td><td>${b(wl(A.w),1)}</td></tr></tbody></table><p class="sub">太字が、この試合に当てはまる成績です。</p>
+  <h3>得点の多い選手</h3><p class="sub">今季の平均と、直近5試合の得点（右が最新、「休」は出場なし）です。上位3人と、日本人の上位3人を出しています。</p>${men(g.h,H)}${men(g.a,A)}
+  <p class="sub">公式サイトの${label(info.asof)}終了時点のデータです（${savedTime(info.up)}に作成）。けがや欠場の予定は入っていません。</p>`;
+}
 function form(g){
   if(!known(g))return wait(g);
   const p=cleanPick(draft[g.id]),k=g.id;
   const btn=(s,t,l)=>`<button class="team" data-win="${s}" data-g="${k}" aria-pressed="${p.w===s}" style="--c:${color(t)}">${logo(t)}${t}<small>${l}</small>${streak(g,t)}</button>`;
-  const ok=settled(g);return `<section><details class="fold${ok?' free':''}" data-fold="${k}"${ok&&!unfold.has(k)?'':' open'}><summary>${brief(g)}</summary>${head(g,'開始時刻に締切')}<div class="teams">${btn('h',g.h,'ホーム')}${btn('a',g.a,'アウェイ')}</div>${bonus(g)}
+  const ok=settled(g);return `<section><details class="fold${ok?' free':''}" data-fold="${k}"${ok&&!unfold.has(k)?'':' open'}><summary>${brief(g)}</summary>${head(g,'開始時刻に締切')}<div class="teams">${btn('h',g.h,'ホーム')}${btn('a',g.a,'アウェイ')}</div>${bonus(g)}${infoBox(g)}
   ${row(k+'-m','得点差',`<div class="step"><button data-step="-1" data-g="${k}" aria-label="得点差を1減らす">−</button>${num(k+'-m',p.m,'点差')}<button data-step="1" data-g="${k}" aria-label="得点差を1増やす">＋</button></div>`)}
   ${row(k+'-s','最大得点者',picker(g,k+'-s',p.s,'選手をえらぶ',p))}${row(k+'-p','その点数',num(k+'-p',p.p,'何点取るか'))}
   <p class="state" id="${k}-st"></p><button data-save="${k}" style="margin-top:8px">この試合を保存</button></details></section>`;
@@ -664,6 +681,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;day=b.dataset.day;draw();scrollTo(0,0)});
 $('view').addEventListener('click',e=>{
   const f=e.target.closest('.fold>summary')?.parentNode;if(f){unfold[f.open?'delete':'add'](f.dataset.fold);return}
+  const q=e.target.closest('.data>summary')?.parentNode;if(q){const id=q.dataset.data;if(q.open)peek.delete(id);else{peek.add(id);q.lastElementChild.innerHTML=infoView(GAMES.find(g=>g.id===id))}return}
   const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;
   if(b.dataset.who){note='';message();$('view').innerHTML=pinForm(b.dataset.who);$('pin').focus()}
   else if(b.id==='back'){note='';draw()}
