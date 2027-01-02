@@ -77,8 +77,8 @@ def box(k):
     return k,{norm(r['PlayerNameJ']):r['Point'] for n in('HomeBoxscores','AwayBoxscores') for r in g(n) if r['PeriodCategory']==18 and r['PlayerNameJ'] and re.search('[1-9]',r.get('PlayTime') or '')}
 X=dict(many(box,sorted({k for q in R.values() for k in q})))
 for t in T:
-    o5=sorted(P[t].items(),key=lambda q:-q[1][2]);on=[n for n,_ in o5 if any(X[k].get(n) is not None for k in R[t])] # 直近5試合に出た選手
-    top=[n for n,_ in o5[:3]]+on[:3]+[n for n in on if n not in foreign][:3]
+    o5=sorted(P[t].items(),key=lambda q:-q[1][2]);on=[n for n,_ in o5 if any(X[k].get(n) is not None for k in R[t])] # 直近5試合に1回も出ていない選手は載せない
+    top=on[:3]+[n for n in on if n not in foreign][:3]
     T[t]['p']=[[v[0],v[2],v[1],int(n in foreign),[X[k].get(n) for k in R[t][::-1]]] for n,v in o5 if n in top] # [名前, 平均得点, 試合数, 外国籍等, 直近5試合の得点（古い順、出場なしは null）]
     assert len(T[t]['p'])>=3 and len(R[t])==5 and any(z is not None for z in sum((q[4] for q in T[t]['p']),[])),t
 v=json.dumps({'asof':asof,'up':int(now*1000),'t':T,'g':G},ensure_ascii=False,separators=(',',':'))
